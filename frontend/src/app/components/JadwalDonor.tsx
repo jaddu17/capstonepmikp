@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Calendar, MapPin, Clock, CalendarCheck, History, MessageCircle, CheckCircle2 } from "lucide-react";
 import { api } from "@/config/api";
 import { SITE_CONFIG } from "@/config/site";
-import { getScheduleStatus, parseJadwalDate } from "@/utils/jadwalHelper";
+import { getScheduleStatus, parseJadwalDate, isWithinLastDays } from "@/utils/jadwalHelper";
 
 interface Schedule {
   id: string;
@@ -38,8 +38,13 @@ export function JadwalDonor() {
   const upcomingSchedules = schedules.filter(s => getScheduleStatus(s.date) !== 'past');
   upcomingSchedules.sort((a, b) => (parseJadwalDate(a.date)?.getTime() || 0) - (parseJadwalDate(b.date)?.getTime() || 0));
 
-  const historySchedules = schedules.filter(s => getScheduleStatus(s.date) === 'past');
-  historySchedules.sort((a, b) => (parseJadwalDate(b.date)?.getTime() || 0) - (parseJadwalDate(a.date)?.getTime() || 0));
+  // Riwayat di portal publik dibatasi otomatis untuk 30 hari terakhir (maks. 5 jadwal terbaru)
+  // agar jadwal lama tidak menumpuk selamanya di publik, sedangkan di dashboard Admin tetap tersimpan utuh.
+  const MAX_PUBLIC_HISTORY = 5;
+  const historySchedules = schedules
+    .filter(s => getScheduleStatus(s.date) === 'past' && isWithinLastDays(s.date, 30))
+    .sort((a, b) => (parseJadwalDate(b.date)?.getTime() || 0) - (parseJadwalDate(a.date)?.getTime() || 0))
+    .slice(0, MAX_PUBLIC_HISTORY);
 
   const displayedSchedules = activeTab === 'upcoming' ? upcomingSchedules : historySchedules;
 
@@ -152,11 +157,16 @@ export function JadwalDonor() {
             </div>
           ) : (
             <div className="bg-gray-50 border border-gray-200 rounded-2xl p-10 text-center text-muted-foreground text-sm max-w-xl mx-auto">
-              Belum ada riwayat kegiatan donor darah yang selesai.
+              Belum ada riwayat kegiatan donor darah yang selesai dalam 30 hari terakhir.
             </div>
           )
         ) : (
           <div className="space-y-4 max-w-4xl mx-auto">
+            {activeTab === 'history' && historySchedules.length > 0 && (
+              <p className="text-xs text-center text-muted-foreground -mt-2 mb-4">
+                *Menampilkan riwayat mobile unit yang selesai dalam 30 hari terakhir (maks. {MAX_PUBLIC_HISTORY} kegiatan).
+              </p>
+            )}
             {displayedSchedules.map((schedule) => {
               const status = getScheduleStatus(schedule.date);
               const isToday = status === 'today';

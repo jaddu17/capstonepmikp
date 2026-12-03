@@ -47,3 +47,20 @@ export function getScheduleStatus(dateStr: string): ScheduleStatus {
     return 'upcoming';
   }
 }
+
+/**
+ * Mengecek apakah jadwal yang telah lewat masih berada dalam rentang N hari terakhir (default 30 hari).
+ * Berguna untuk membatasi riwayat di portal publik agar tidak menumpuk kegiatan lama selamanya.
+ */
+export function isWithinLastDays(dateStr: string, days = 30): boolean {
+  const d = parseJadwalDate(dateStr);
+  if (!d) return false;
+
+  const now = new Date();
+  const cutoff = new Date();
+  cutoff.setDate(now.getDate() - days);
+  cutoff.setHours(0, 0, 0, 0);
+
+  const targetTime = d.getTime();
+  return targetTime >= cutoff.getTime();
+}
