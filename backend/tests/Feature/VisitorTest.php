@@ -66,8 +66,20 @@ class VisitorTest extends TestCase
                 'total_page_views' => 4,
             ]);
 
-        // Pastikan ringkasan tersimpan di cache
-        $this->assertTrue(Cache::has(Visitor::summaryCacheKey()));
+        // Pastikan ringkasan tersimpan di cache dengan fixed TTL
+        $cached = Cache::get(Visitor::summaryCacheKey());
+        $this->assertIsArray($cached);
+        $this->assertArrayHasKey('expires_at', $cached);
+        $initialExpiresAt = $cached['expires_at'];
+
+        // Simulasikan kunjungan 2 menit kemudian: waktu kedaluwarsa tidak boleh ikut bergeser maju
+        Carbon::setTestNow(now()->addMinutes(2));
+        $this->withHeaders(['User-Agent' => 'BrowserC'])
+            ->postJson('/api/visitors/track', ['path' => '/'])
+            ->assertStatus(200);
+
+        $updatedCached = Cache::get(Visitor::summaryCacheKey());
+        $this->assertEquals($initialExpiresAt, $updatedCached['expires_at']);
     }
 
     public function test_disallowed_and_spam_paths_are_rejected(): void

@@ -105,59 +105,79 @@ class Visitor extends Model
     }
 
     /**
-     * Ringkasan pengunjung untuk Footer publik dengan Caching (SOP Poin 5: Performa DB).
-     * Query agregasi database hanya dijalankan saat cache kosong atau kedaluwarsa (tiap 5 menit).
+     * Ringkasan pengunjung untuk Footer publik dengan Fixed-TTL Caching (SOP Poin 5: Performa DB).
+     * Masa berlaku cache tetap (5 menit sejak dihitung dari DB, tidak diperpanjang tiap kunjungan),
+     * sehingga paling lambat 5 menit sekali angka otomatis dicocokkan ulang dengan database.
      */
     public static function getPublicSummary(): array
     {
         $today = Carbon::today('Asia/Jakarta')->toDateString();
         $cacheKey = self::summaryCacheKey($today);
+        $cached = Cache::get($cacheKey);
+        $nowTs = now()->getTimestamp();
 
-        return Cache::remember(
-            $cacheKey,
-            now()->addMinutes(self::SUMMARY_CACHE_TTL_MINUTES),
-            function () use ($today) {
-                $todayVisitors = self::where('visit_date', $today)
-                    ->distinct('visitor_hash')
-                    ->count('visitor_hash');
+        if (is_array($cached) && isset($cached['data'], $cached['expires_at']) && $cached['expires_at'] > $nowTs) {
+            return $cached['data'];
+        }
 
-                $totalVisitors = DB::query()
-                    ->fromSub(
-                        self::select('visit_date', 'visitor_hash')->distinct(),
-                        'daily_unique_visitors'
-                    )
-                    ->count();
+        $todayVisitors = self::where('visit_date', $today)
+            ->distinct('visitor_hash')
+            ->count('visitor_hash');
 
-                $totalPageViews = (int) self::sum('views');
+        $totalVisitors = DB::query()
+            ->fromSub(
+                self::select('visit_date', 'visitor_hash')->distinct(),
+                'daily_unique_visitors'
+            )
+            ->count();
 
-                return [
-                    'today_visitors' => (int) $todayVisitors,
-                    'total_visitors' => (int) $totalVisitors,
-                    'total_page_views' => $totalPageViews,
-                ];
-            }
-        );
+        $totalPageViews = (int) self::sum('views');
+
+        $summary = [
+            'today_visitors' => (int) $todayVisitors,
+            'total_visitors' => (int) $totalVisitors,
+            'total_page_views' => $totalPageViews,
+        ];
+
+        $expiresAt = now()->addMinutes(self::SUMMARY_CACHE_TTL_MINUTES);
+        Cache::put($cacheKey, [
+            'data' => $summary,
+            'expires_at' => $expiresAt->getTimestamp(),
+        ], $expiresAt);
+
+        return $summary;
     }
 
     /**
-     * Perbarui cache ringkasan secara inkremental di memori tanpa query agregasi penuh ke DB.
+     * Perbarui cache ringkasan secara inkremental di memori sambil mempertahankan
+     * waktu kedaluwarsa awal (fixed TTL) agar tidak pernah memanjang tanpa batas.
      */
     public static function incrementCachedSummary(bool $isNewVisitorToday, string $today): array
     {
         $cacheKey = self::summaryCacheKey($today);
         $cached = Cache::get($cacheKey);
+        $nowTs = now()->getTimestamp();
 
-        if (is_array($cached)) {
-            $cached['total_page_views'] = (int) ($cached['total_page_views'] ?? 0) + 1;
-            if ($isNewVisitorToday) {
-                $cached['today_visitors'] = (int) ($cached['today_visitors'] ?? 0) + 1;
-                $cached['total_visitors'] = (int) ($cached['total_visitors'] ?? 0) + 1;
+        if (is_array($cached) && isset($cached['data'], $cached['expires_at'])) {
+            $remainingSeconds = (int) $cached['expires_at'] - $nowTs;
+            if ($remainingSeconds > 0) {
+                $data = $cached['data'];
+                $data['total_page_views'] = (int) ($data['total_page_views'] ?? 0) + 1;
+                if ($isNewVisitorToday) {
+                    $data['today_visitors'] = (int) ($data['today_visitors'] ?? 0) + 1;
+                    $data['total_visitors'] = (int) ($data['total_visitors'] ?? 0) + 1;
+                }
+
+                Cache::put($cacheKey, [
+                    'data' => $data,
+                    'expires_at' => $cached['expires_at'],
+                ], $remainingSeconds);
+
+                return $data;
             }
-            Cache::put($cacheKey, $cached, now()->addMinutes(self::SUMMARY_CACHE_TTL_MINUTES));
-            return $cached;
         }
 
-        // Jika cache belum ada (cold), hitung sekali dari DB lalu simpan ke cache
+        // Jika cache belum ada atau sudah kedaluwarsa, hitung ulang sekali dari DB
         return self::getPublicSummary();
     }
 
