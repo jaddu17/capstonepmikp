@@ -15,12 +15,55 @@ function figmaAssetResolver() {
   }
 }
 
+function extractOrigin(rawUrl?: string): string | null {
+  if (!rawUrl || !rawUrl.trim()) return null
+  try {
+    return new URL(rawUrl.trim()).origin
+  } catch {
+    return null
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   let base = env.VITE_BASE_PATH || '/'
   if (!base.startsWith('/')) base = '/' + base
   if (!base.endsWith('/')) base = base + '/'
+
+  const apiOrigin = extractOrigin(env.VITE_API_URL)
+  const weatherOrigin = extractOrigin(env.VITE_WEATHER_API_URL)
+
+  const imgSources = [
+    "'self'",
+    'data:',
+    'blob:',
+    'https://images.unsplash.com',
+    'https://www.transparenttextures.com',
+    ...(apiOrigin ? [apiOrigin] : []),
+  ]
+
+  const connectSources = Array.from(
+    new Set([
+      "'self'",
+      'https://api.open-meteo.com',
+      ...(weatherOrigin ? [weatherOrigin] : []),
+      ...(apiOrigin ? [apiOrigin] : []),
+    ])
+  )
+
+  const previewCsp = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    `img-src ${imgSources.join(' ')}`,
+    "font-src 'self' data:",
+    `connect-src ${connectSources.join(' ')}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ')
 
   return {
     base,
@@ -50,6 +93,15 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: false,
         },
+      },
+    },
+    // Header keamanan hanya diterapkan di versi build (vite preview) agar HMR saat npm run dev tetap lancar
+    preview: {
+      headers: {
+        'X-Frame-Options': 'DENY',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Content-Security-Policy': previewCsp,
       },
     },
   }

@@ -15,8 +15,13 @@ class SecurityHeadersMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (function_exists('header_remove')) {
+            header_remove('X-Powered-By');
+        }
+
         $response = $next($request);
 
+        $response->headers->remove('X-Powered-By');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-XSS-Protection', '1; mode=block');
@@ -25,4 +30,3 @@ class SecurityHeadersMiddleware
         return $response;
     }
 }
-
