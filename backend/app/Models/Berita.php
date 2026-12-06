@@ -18,4 +18,8 @@ class Berita extends Model
         'image',
         'published',
     ];
+
+    protected $casts = [
+        'published' => 'boolean',
+    ];
 }

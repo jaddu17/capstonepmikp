@@ -49,8 +49,12 @@ class BeritaController extends Controller
         return response()->json($berita, 201);
     }
 
-    public function show(Berita $berita)
+    public function show(Request $request, Berita $berita)
     {
+        if (!$request->user('sanctum') && !$berita->published) {
+            abort(404);
+        }
+
         return $berita;
     }
 

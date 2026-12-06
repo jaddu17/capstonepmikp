@@ -272,4 +272,58 @@ class BeritaTest extends TestCase
                 'image' => $unsplashUrl,
             ]);
     }
+
+    public function test_guest_can_view_published_berita_detail(): void
+    {
+        $berita = Berita::create([
+            'title' => 'Berita Terbit Detail',
+            'published' => true,
+        ]);
+
+        $response = $this->getJson("/api/beritas/{$berita->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonFragment([
+                'title' => 'Berita Terbit Detail',
+                'published' => true,
+            ]);
+        $this->assertTrue($response->json('published'));
+    }
+
+    public function test_guest_cannot_view_draft_berita_detail(): void
+    {
+        $draft = Berita::create([
+            'title' => 'Draft Rahasia Detail',
+            'published' => false,
+        ]);
+
+        $response = $this->getJson("/api/beritas/{$draft->id}");
+
+        $response->assertStatus(404);
+    }
+
+    public function test_admin_can_view_draft_berita_detail(): void
+    {
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        $draft = Berita::create([
+            'title' => 'Draft Internal Admin',
+            'published' => false,
+        ]);
+
+        $response = $this->getJson("/api/beritas/{$draft->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonFragment([
+                'title' => 'Draft Internal Admin',
+                'published' => false,
+            ]);
+        $this->assertFalse($response->json('published'));
+    }
 }
