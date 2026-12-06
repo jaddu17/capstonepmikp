@@ -53,8 +53,12 @@ class SendDailyStokNotification extends Command
         }
 
         $waMessage .= "ℹ️ _Bagi masyarakat yang ingin berdonor darah, silakan datang langsung ke Gedung UDD PMI Kulon Progo atau ikuti Mobile Unit kami._\n\n"
-            . "📞 Emergency Call: (0274) 773456\n"
-            . "🌐 Website: https://pmikulonprogo.or.id";
+            . "📞 Emergency Call: (0274) 773456";
+
+        $websiteUrl = trim((string) config('app.frontend_url', ''));
+        if ($websiteUrl !== '') {
+            $waMessage .= "\n🌐 Website: {$websiteUrl}";
+        }
 
         $this->info('Mengirim notifikasi ke WhatsApp Group PMI...');
         $waResult = FonnteService::send($waMessage);

@@ -692,7 +692,7 @@ export function ManageInfografis() {
                     )}
                     <input
                       type="file"
-                      accept=".jpg,.jpeg,.png,.webp"
+                      accept=".jpg,.jpeg,.png"
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (file) {

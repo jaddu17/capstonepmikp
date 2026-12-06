@@ -17,4 +17,8 @@ export const SITE_CONFIG = {
   instagramLink: "https://www.instagram.com/humaspmikulonprogo/",
   mapsLink: "https://maps.app.goo.gl/48zFJTeA3xpcceGo9",
   emergencyContact: "(0274) 773456 / 0813-2886-1118",
+  massDonorFormUrl: "https://bit.ly/PermohonanDonorDarahMassal",
+  massDonorFormLabel: "bit.ly/PermohonanDonorDarahMassal",
+  weatherApiUrl:
+    import.meta.env.VITE_WEATHER_API_URL || "https://api.open-meteo.com/v1/forecast",
 };

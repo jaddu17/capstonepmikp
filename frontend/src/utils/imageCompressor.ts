@@ -10,8 +10,8 @@ export async function compressImage(
   targetMaxKb = 700
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    // Validasi tipe file
-    const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+    // Validasi tipe file (disamakan dengan Base64ImageRule backend: JPG, JPEG, PNG)
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
     if (!validTypes.includes(file.type)) {
       reject(new Error("Format file harus berupa JPG, JPEG, atau PNG."));
       return;

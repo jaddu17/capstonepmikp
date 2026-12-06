@@ -268,8 +268,8 @@ export function InfoDonorDarah() {
                 desc: (
                   <>
                     Wajib mengisi link permohonan kegiatan secara online di:{" "}
-                    <a href="https://bit.ly/PermohonanDonorDarahMassal" target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold hover:underline">
-                      bit.ly/PermohonanDonorDarahMassal
+                    <a href={SITE_CONFIG.massDonorFormUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold hover:underline">
+                      {SITE_CONFIG.massDonorFormLabel}
                     </a>
                   </>
                 ),

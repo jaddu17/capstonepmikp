@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { SITE_CONFIG } from "@/config/site";
 import { Cloud, CloudRain, CloudFog, Sun } from "lucide-react";
 
 // Koordinat Wates, Kulon Progo, DIY
@@ -54,7 +55,7 @@ export function useCuaca(): WeatherState {
 
   useEffect(() => {
     const url =
-      `https://api.open-meteo.com/v1/forecast?latitude=${KULON_PROGO_LAT}&longitude=${KULON_PROGO_LON}` +
+      `${SITE_CONFIG.weatherApiUrl}?latitude=${KULON_PROGO_LAT}&longitude=${KULON_PROGO_LON}` +
       `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code` +
       `&daily=weather_code,temperature_2m_max` +
       `&timezone=Asia%2FJakarta&forecast_days=5`;
