@@ -92,6 +92,26 @@ pnpm run build
 pnpm run preview
 ```
 
+**Konfigurasi backend untuk server produksi:**
+
+Sebelum website dijalankan di server sungguhan, ubah nilai berikut di file `backend/.env`:
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://domain-website-anda
+FRONTEND_URL=https://domain-website-anda
+```
+
+Lalu jalankan:
+```bash
+cd backend
+php artisan config:cache
+php artisan route:cache
+```
+
+> ⚠️ **Penting:** `APP_DEBUG` wajib bernilai `false` di server produksi. Jika tetap `true`, setiap error akan menampilkan detail internal (path folder server, struktur kode, dan versi framework) kepada pengunjung.
+>
+> Jangan jalankan `config:cache` di laptop saat development. Jika terlanjur, jalankan `php artisan config:clear` agar perubahan `.env` terbaca kembali.
 ---
 
 ## ⏰ Menjalankan Task Scheduler Otomatis (WhatsApp)
