@@ -22,15 +22,15 @@ class JadwalDonorController extends Controller
 
         if ($status === 'upcoming') {
             $query->where(function ($q) use ($today) {
-                $q->whereDate('event_date', '>=', $today)
+                $q->where('event_date', '>=', $today)
                   ->orWhereNull('event_date');
             })->orderBy('event_date', 'asc')->orderBy('id', 'asc');
         } elseif ($status === 'history') {
-            $query->whereDate('event_date', '<', $today);
+            $query->where('event_date', '<', $today);
 
             if ($days !== null && is_numeric($days) && (int) $days > 0) {
                 $cutoff = Carbon::today('Asia/Jakarta')->subDays((int) $days)->toDateString();
-                $query->whereDate('event_date', '>=', $cutoff);
+                $query->where('event_date', '>=', $cutoff);
             }
 
             $query->orderBy('event_date', 'desc')->orderBy('id', 'desc');
@@ -42,14 +42,14 @@ class JadwalDonorController extends Controller
 
         // Ringkasan jumlah (SQL COUNT) untuk badge tab tanpa mengambil seluruh baris data
         $upcomingCount = JadwalDonor::where(function ($q) use ($today) {
-            $q->whereDate('event_date', '>=', $today)
+            $q->where('event_date', '>=', $today)
               ->orWhereNull('event_date');
         })->count();
 
-        $historyCount = JadwalDonor::whereDate('event_date', '<', $today)->count();
+        $historyCount = JadwalDonor::where('event_date', '<', $today)->count();
 
-        $historyRecentCount = JadwalDonor::whereDate('event_date', '<', $today)
-            ->whereDate('event_date', '>=', $recentCutoff)
+        $historyRecentCount = JadwalDonor::where('event_date', '<', $today)
+            ->where('event_date', '>=', $recentCutoff)
             ->count();
 
         $response = $paginated->toArray();

@@ -21,32 +21,17 @@ Aplikasi ini dibangun dengan pemisahan tegas antara **Presentation Layer (Fronte
    - Informasi persyaratan donor darah & edukasi kemanusiaan.
    - Form donasi online dengan upload bukti transfer.
    - Form kontak pengaduan/pertanyaan langsung ke PMI.
-3. **Otomatisasi Multi-Channel (Integrasi API WhatsApp & Instagram):**
+3. **Otomatisasi Multi-Channel (Integrasi API WhatsApp):**
    - **WhatsApp Gateway (Fonnte API):** Broadcast otomatis ke Grup WhatsApp PMI Kulon Progo saat ada Berita Baru, Jadwal Donor Baru, dan Perubahan Stok Darah.
-   - **Instagram Meta Graph API:** Publikasi otomatis ke Feed Instagram PMI Kulon Progo saat ada publikasi baru.
    - **Scheduler Harian (`notif:stok-harian`):** Pengiriman rekap ketersediaan kantong darah harian setiap pukul 07:00 WIB.
-
----
-
-## 🛡️ Kepatuhan Standar Operasional Prosedur (SOP)
-
-| Poin SOP | Ketentuan | Implementasi di Sistem |
-| :--- | :--- | :--- |
-| **SOP 1 & 6** | Keamanan & Mitigasi Serangan | Rate limiter `throttle:5,1` pada login, hashing password `bcrypt`, sanitasi input `strip_tags`, validasi eksplisit `email`, proteksi route otorisasi `auth:sanctum`. |
-| **SOP 1** | Pembatasan File Upload & Payload | Pembatasan ekstensi `.jpg, .jpeg, .png`, ukuran maksimal `2MB` (`Base64ImageRule`), pembatasan dokumentasi maksimal 8 file. Gambar otomatis dikonversi dan disimpan ke disk storage publik (`/storage/...`), mereduksi payload API response ke `<10KB`. |
-| **SOP 2** | User Interface & Responsivitas | Responsive design mobile, tablet, desktop menggunakan TailwindCSS. Terdapat `loading state` (spinner) dan `error state` (alert retry). |
-| **SOP 3** | Clean Code & Subdirectory Routing | Routing dengan `basename` dinamis berbasis `VITE_BASE_PATH` (default `/`), tanpa `<a>` hardcoded (menggunakan `<Link>`), konstanta kontak terpusat di `src/config/site.ts`. |
-| **SOP 4** | Manajemen API & Environment | Panggilan API terpusat di `api.ts`, konfigurasi third-party terisolasi di `config/services.php` (tahan terhadap `config:cache`), seluruh credential disimpan aman di `.env`. |
-| **SOP 5** | Database & Query Pagination | Seluruh pengambilan data menggunakan `->paginate(10)`. Frontend dilengkapi kontrol navigasi halaman dan status empty state. Kolom database gambar bertipe `LONGTEXT` untuk mencegah data truncation. |
-| **SOP 7** | Automated Testing | 8 Test Suite lengkap (`36 feature tests`, `124 assertions`) 100% lulus uji regresi otomatis. |
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Backend:** PHP 8.2+, Laravel 11, Laravel Sanctum, MySQL (Production) / SQLite (Testing).
+- **Backend:** PHP 8.2+, Laravel 11, Laravel Sanctum, MySQL.
 - **Frontend:** TypeScript, React 19, Vite 6, TailwindCSS, Lucide React, Sonner Toast.
-- **Third-Party APIs:** Fonnte WhatsApp API Gateway, Meta Instagram Graph API v20.0, Open-Meteo Weather API.
+- **Third-Party APIs:** Fonnte WhatsApp API Gateway, Open-Meteo Weather API.
 
 ---
 
@@ -109,19 +94,11 @@ pnpm run preview
 
 ---
 
-## 🔑 Akun Demo Administrator
+## ⏰ Menjalankan Task Scheduler Otomatis (WhatsApp)
 
-- **URL Login Admin:** `http://localhost:5173/admin/login`
-- **Username:** `admin`
-- **Password:** `pmi2026` *(atau sesuai `ADMIN_PASSWORD` pada `.env`)*
+Sistem memiliki task terjadwal otomatis (`notif:stok-harian`) yang mengirimkan rekap stok darah harian ke WhatsApp Group PMI setiap pukul **07:00 WIB**.
 
----
-
-## ⏰ Menjalankan Task Scheduler Otomatis (WhatsApp & Instagram)
-
-Sistem memiliki task terjadwal otomatis (`notif:stok-harian`) yang mengirimkan rekap stok darah harian ke WhatsApp Group PMI dan Feed Instagram setiap pukul **07:00 WIB**.
-
-### A. Untuk Keperluan Presentasi & Demo Lokal (Laptop Penguji/Dosen)
+### A. Untuk Keperluan Presentasi
 Jalankan scheduler worker di terminal backend agar scheduler terus berjalan secara real-time:
 ```bash
 cd backend
@@ -151,8 +128,6 @@ Untuk memverifikasi integritas seluruh fitur dan kepatuhan SOP Keamanan & Databa
 cd backend
 php artisan test
 ```
-*Hasil: 36 Tests, 124 Assertions, 100% PASSED.*
-
 ---
 
 ## 👥 Tim Pengembang & Hak Cipta
