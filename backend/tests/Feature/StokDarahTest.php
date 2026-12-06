@@ -115,4 +115,25 @@ class StokDarahTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_stok_darah_rejects_invalid_type_and_status(): void
+    {
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+        Sanctum::actingAs($admin);
+
+        $res = $this->postJson('/api/stok-darahs', [
+            'type' => 'XYZ',
+            'wb' => -5,
+            'prc' => 10,
+            'tc' => 5,
+            'status' => 'STATUS PALSU',
+        ]);
+
+        $res->assertStatus(422)
+            ->assertJsonValidationErrors(['type', 'wb', 'status']);
+    }
 }

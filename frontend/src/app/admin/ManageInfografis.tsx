@@ -320,6 +320,10 @@ export function ManageInfografis() {
   };
 
   const handleAddPelayanan = () => {
+    if (activeData.pelayanan.length >= 20) {
+      toast.error("Maksimal 20 item pelayanan.");
+      return;
+    }
     updateActiveData({
       pelayanan: [...activeData.pelayanan, ""]
     });
@@ -643,6 +647,7 @@ export function ManageInfografis() {
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
+                    maxLength={7}
                     value={value === 0 ? "" : value}
                     placeholder="0"
                     onFocus={(e) => e.target.select()}
@@ -744,8 +749,9 @@ export function ManageInfografis() {
                   <span className="text-xs font-bold text-gray-400 w-5 text-right">{idx + 1}.</span>
                   <input
                     type="text"
+                    maxLength={100}
                     value={item}
-                    onChange={(e) => handleUpdatePelayanan(idx, e.target.value)}
+                    onChange={(e) => handleUpdatePelayanan(idx, e.target.value.replace(/[<>]/g, ""))}
                     className="flex-1 px-4 py-2 border border-border rounded-lg text-sm font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                     placeholder="CONTOH: PERTOLONGAN PERTAMA"
                   />

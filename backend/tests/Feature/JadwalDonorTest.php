@@ -172,4 +172,41 @@ class JadwalDonorTest extends TestCase
             'id' => $jadwal->id,
         ]);
     }
+
+    public function test_jadwal_donor_rejects_excessive_length_invalid_day_and_sanitizes_html(): void
+    {
+        Http::fake();
+
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+        Sanctum::actingAs($admin);
+
+        // Tolak hari tidak valid & lokasi > 150 karakter
+        $invalidRes = $this->postJson('/api/jadwal-donors', [
+            'date' => '28 Oktober 2026',
+            'day' => 'HariPalsu',
+            'location' => str_repeat('A', 151),
+            'time' => '08:00 - 12:00 WIB',
+            'quota' => '100 orang',
+        ]);
+
+        $invalidRes->assertStatus(422)
+            ->assertJsonValidationErrors(['day', 'location']);
+
+        // Sanitasi HTML/XSS pada lokasi
+        $xssRes = $this->postJson('/api/jadwal-donors', [
+            'date' => '29 Oktober 2026',
+            'day' => 'Kamis',
+            'location' => '<script>alert(1)</script>Alun-Alun Wates',
+            'time' => '08:00 - 12:00 WIB',
+            'quota' => '<b>100</b> orang',
+        ]);
+
+        $xssRes->assertStatus(201);
+        $this->assertEquals('alert(1)Alun-Alun Wates', $xssRes->json('location'));
+        $this->assertEquals('100 orang', $xssRes->json('quota'));
+    }
 }

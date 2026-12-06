@@ -36,8 +36,9 @@ export function ManageStokDarah() {
   }, []);
 
   const updateStock = (index: number, field: 'wb' | 'prc' | 'tc', value: number) => {
+    const safeValue = Math.max(0, Math.min(10000, Number.isFinite(value) ? Math.floor(value) : 0));
     const newStock = [...bloodStock];
-    newStock[index][field] = value;
+    newStock[index][field] = safeValue;
 
     const { type, wb, prc } = newStock[index];
     const total = wb + prc;
@@ -52,6 +53,17 @@ export function ManageStokDarah() {
   };
 
   const handleSave = () => {
+    const hasInvalid = bloodStock.some(
+      (item) =>
+        item.wb < 0 || item.wb > 10000 ||
+        item.prc < 0 || item.prc > 10000 ||
+        item.tc < 0 || item.tc > 10000
+    );
+    if (hasInvalid) {
+      toast.error("Jumlah stok darah harus berupa angka antara 0 sampai 10.000 kantong.");
+      return;
+    }
+
     const updates = bloodStock.map(item => ({
       id: parseInt(item.id),
       wb: item.wb,
@@ -123,9 +135,11 @@ export function ManageStokDarah() {
                       <label className="text-sm font-medium w-12 text-muted-foreground">WB</label>
                       <input
                         type="number"
-                        min="0"
+                        required
+                        min={0}
+                        max={10000}
                         value={item.wb}
-                        onChange={(e) => updateStock(index, 'wb', parseInt(e.target.value) || 0)}
+                        onChange={(e) => updateStock(index, 'wb', parseInt(e.target.value, 10) || 0)}
                         className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
@@ -133,9 +147,11 @@ export function ManageStokDarah() {
                       <label className="text-sm font-medium w-12 text-muted-foreground">PRC</label>
                       <input
                         type="number"
-                        min="0"
+                        required
+                        min={0}
+                        max={10000}
                         value={item.prc}
-                        onChange={(e) => updateStock(index, 'prc', parseInt(e.target.value) || 0)}
+                        onChange={(e) => updateStock(index, 'prc', parseInt(e.target.value, 10) || 0)}
                         className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
@@ -143,9 +159,11 @@ export function ManageStokDarah() {
                       <label className="text-sm font-medium w-12 text-muted-foreground">TC</label>
                       <input
                         type="number"
-                        min="0"
+                        required
+                        min={0}
+                        max={10000}
                         value={item.tc}
-                        onChange={(e) => updateStock(index, 'tc', parseInt(e.target.value) || 0)}
+                        onChange={(e) => updateStock(index, 'tc', parseInt(e.target.value, 10) || 0)}
                         className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
                       />
                     </div>

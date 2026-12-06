@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 
 class StokDarahController extends Controller
 {
+    private const VALID_TYPES = 'A,B,O,AB';
+    private const VALID_STATUSES = 'STOK CUKUP,STOK KURANG,STOK KOSONG';
+
     public function index()
     {
         return StokDarah::orderBy('created_at', 'desc')->paginate(10);
@@ -16,12 +19,20 @@ class StokDarahController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'type' => 'required|string',
-            'wb' => 'required|integer|min:0',
-            'prc' => 'required|integer|min:0',
-            'tc' => 'required|integer|min:0',
-            'status' => 'nullable|string',
+            'type' => 'required|string|in:' . self::VALID_TYPES,
+            'wb' => 'required|integer|min:0|max:10000',
+            'prc' => 'required|integer|min:0|max:10000',
+            'tc' => 'required|integer|min:0|max:10000',
+            'status' => 'nullable|string|in:' . self::VALID_STATUSES,
+        ], [
+            'type.in' => 'Golongan darah harus salah satu dari: A, B, O, atau AB.',
+            'status.in' => 'Status stok harus salah satu dari: STOK CUKUP, STOK KURANG, atau STOK KOSONG.',
+            'wb.max' => 'Jumlah kantong WB maksimal 10.000.',
+            'prc.max' => 'Jumlah kantong PRC maksimal 10.000.',
+            'tc.max' => 'Jumlah kantong TC maksimal 10.000.',
         ]);
+
+        $validated['status'] = $validated['status'] ?? 'STOK CUKUP';
 
         $stok = StokDarah::create($validated);
         return response()->json($stok, 201);
@@ -35,11 +46,17 @@ class StokDarahController extends Controller
     public function update(Request $request, StokDarah $stokDarah)
     {
         $validated = $request->validate([
-            'type' => 'sometimes|string',
-            'wb' => 'sometimes|integer|min:0',
-            'prc' => 'sometimes|integer|min:0',
-            'tc' => 'sometimes|integer|min:0',
-            'status' => 'nullable|string',
+            'type' => 'sometimes|string|in:' . self::VALID_TYPES,
+            'wb' => 'sometimes|integer|min:0|max:10000',
+            'prc' => 'sometimes|integer|min:0|max:10000',
+            'tc' => 'sometimes|integer|min:0|max:10000',
+            'status' => 'nullable|string|in:' . self::VALID_STATUSES,
+        ], [
+            'type.in' => 'Golongan darah harus salah satu dari: A, B, O, atau AB.',
+            'status.in' => 'Status stok harus salah satu dari: STOK CUKUP, STOK KURANG, atau STOK KOSONG.',
+            'wb.max' => 'Jumlah kantong WB maksimal 10.000.',
+            'prc.max' => 'Jumlah kantong PRC maksimal 10.000.',
+            'tc.max' => 'Jumlah kantong TC maksimal 10.000.',
         ]);
 
         $stokDarah->update($validated);
@@ -56,18 +73,27 @@ class StokDarahController extends Controller
     public function bulkUpdate(Request $request)
     {
         $items = $request->validate([
-            '*.id' => 'required|integer',
-            '*.wb' => 'required|integer|min:0',
-            '*.prc' => 'required|integer|min:0',
-            '*.tc' => 'required|integer|min:0',
-            '*.status' => 'nullable|string',
+            '*.id' => 'required|integer|exists:stok_darahs,id',
+            '*.wb' => 'required|integer|min:0|max:10000',
+            '*.prc' => 'required|integer|min:0|max:10000',
+            '*.tc' => 'required|integer|min:0|max:10000',
+            '*.status' => 'nullable|string|in:' . self::VALID_STATUSES,
+        ], [
+            '*.id.exists' => 'Data stok darah tidak ditemukan.',
+            '*.status.in' => 'Status stok harus salah satu dari: STOK CUKUP, STOK KURANG, atau STOK KOSONG.',
+            '*.wb.min' => 'Jumlah kantong WB tidak boleh negatif.',
+            '*.prc.min' => 'Jumlah kantong PRC tidak boleh negatif.',
+            '*.tc.min' => 'Jumlah kantong TC tidak boleh negatif.',
+            '*.wb.max' => 'Jumlah kantong WB maksimal 10.000.',
+            '*.prc.max' => 'Jumlah kantong PRC maksimal 10.000.',
+            '*.tc.max' => 'Jumlah kantong TC maksimal 10.000.',
         ]);
 
-        foreach ($request->all() as $item) {
+        foreach ($items as $item) {
             StokDarah::where('id', $item['id'])->update([
-                'wb' => $item['wb'],
-                'prc' => $item['prc'],
-                'tc' => $item['tc'],
+                'wb' => (int) $item['wb'],
+                'prc' => (int) $item['prc'],
+                'tc' => (int) $item['tc'],
                 'status' => $item['status'] ?? 'STOK CUKUP',
             ]);
         }

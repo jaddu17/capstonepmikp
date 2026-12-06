@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 
 class JadwalDonorController extends Controller
 {
+    private const VALID_DAYS = 'Senin,Selasa,Rabu,Kamis,Jumat,Sabtu,Minggu';
+
     public function index(Request $request)
     {
         $today = Carbon::today('Asia/Jakarta')->toDateString();
@@ -67,24 +69,31 @@ class JadwalDonorController extends Controller
         $messages = [
             'date.required' => 'Kolom tanggal wajib diisi.',
             'date.string' => 'Kolom tanggal harus berupa teks.',
+            'date.max' => 'Kolom tanggal maksimal 50 karakter.',
             'event_date.date' => 'Format tanggal tidak valid.',
             'day.required' => 'Kolom hari wajib diisi.',
             'day.string' => 'Kolom hari harus berupa teks.',
+            'day.in' => 'Kolom hari harus berupa nama hari yang valid (Senin-Minggu).',
             'location.required' => 'Kolom lokasi wajib diisi.',
             'location.string' => 'Kolom lokasi harus berupa teks.',
+            'location.max' => 'Kolom lokasi maksimal 150 karakter.',
             'time.required' => 'Kolom waktu wajib diisi.',
             'time.string' => 'Kolom waktu harus berupa teks.',
+            'time.max' => 'Kolom waktu maksimal 50 karakter.',
             'quota.string' => 'Kolom kuota harus berupa teks.',
+            'quota.max' => 'Kolom kuota maksimal 50 karakter.',
         ];
 
         $validated = $request->validate([
-            'date' => 'required|string',
+            'date' => 'required|string|max:50',
             'event_date' => 'nullable|date',
-            'day' => 'required|string',
-            'location' => 'required|string',
-            'time' => 'required|string',
-            'quota' => 'nullable|string',
+            'day' => 'required|string|max:20|in:' . self::VALID_DAYS,
+            'location' => 'required|string|max:150',
+            'time' => 'required|string|max:50',
+            'quota' => 'nullable|string|max:50',
         ], $messages);
+
+        $validated = $this->sanitizeFields($validated);
 
         if (empty($validated['event_date'])) {
             $validated['event_date'] = JadwalDonor::parseDateToIso($validated['date']);
@@ -106,21 +115,28 @@ class JadwalDonorController extends Controller
     {
         $messages = [
             'date.string' => 'Kolom tanggal harus berupa teks.',
+            'date.max' => 'Kolom tanggal maksimal 50 karakter.',
             'event_date.date' => 'Format tanggal tidak valid.',
             'day.string' => 'Kolom hari harus berupa teks.',
-            'location.string' => 'Kolom lokasi harus diisi.',
+            'day.in' => 'Kolom hari harus berupa nama hari yang valid (Senin-Minggu).',
+            'location.string' => 'Kolom lokasi harus berupa teks.',
+            'location.max' => 'Kolom lokasi maksimal 150 karakter.',
             'time.string' => 'Kolom waktu harus berupa teks.',
+            'time.max' => 'Kolom waktu maksimal 50 karakter.',
             'quota.string' => 'Kolom kuota harus berupa teks.',
+            'quota.max' => 'Kolom kuota maksimal 50 karakter.',
         ];
 
         $validated = $request->validate([
-            'date' => 'sometimes|string',
+            'date' => 'sometimes|string|max:50',
             'event_date' => 'nullable|date',
-            'day' => 'sometimes|string',
-            'location' => 'sometimes|string',
-            'time' => 'sometimes|string',
-            'quota' => 'nullable|string',
+            'day' => 'sometimes|string|max:20|in:' . self::VALID_DAYS,
+            'location' => 'sometimes|string|max:150',
+            'time' => 'sometimes|string|max:50',
+            'quota' => 'nullable|string|max:50',
         ], $messages);
+
+        $validated = $this->sanitizeFields($validated);
 
         if (array_key_exists('date', $validated) && empty($validated['event_date'])) {
             $validated['event_date'] = JadwalDonor::parseDateToIso($validated['date']);
@@ -134,5 +150,18 @@ class JadwalDonorController extends Controller
     {
         $jadwalDonor->delete();
         return response()->json(null, 204);
+    }
+
+    /**
+     * Bersihkan tag HTML / karakter berbahaya dari kolom teks (SOP Poin 1: Anti-XSS).
+     */
+    private function sanitizeFields(array $data): array
+    {
+        foreach (['date', 'day', 'location', 'time', 'quota'] as $field) {
+            if (isset($data[$field]) && is_string($data[$field])) {
+                $data[$field] = trim(strip_tags($data[$field]));
+            }
+        }
+        return $data;
     }
 }

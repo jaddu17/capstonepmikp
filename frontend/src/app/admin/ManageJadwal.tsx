@@ -212,8 +212,14 @@ export function ManageJadwal() {
   };
 
   const handleQuotaChange = (val: string) => {
-    setQuotaCount(val);
-    const num = parseInt(val, 10);
+    const cleaned = val.replace(/\D/g, "").slice(0, 4);
+    const num = parseInt(cleaned, 10);
+    if (!isNaN(num) && num > 1000) {
+      setQuotaCount("1000");
+      setFormData(prev => ({ ...prev, quota: "1000 orang" }));
+      return;
+    }
+    setQuotaCount(cleaned);
     if (!isNaN(num) && num > 0) {
       setFormData(prev => ({ ...prev, quota: `${num} orang` }));
     } else {
@@ -272,19 +278,35 @@ export function ManageJadwal() {
       toast.error("Silakan pilih tanggal kegiatan terlebih dahulu.");
       return;
     }
-    if (!formData.location.trim()) {
+    const cleanLocation = formData.location.replace(/[<>]/g, "").trim();
+    if (!cleanLocation) {
       toast.error("Lokasi kegiatan wajib diisi.");
       return;
     }
-    if (!formData.time.trim()) {
-      toast.error("Waktu kegiatan wajib diisi.");
+    if (cleanLocation.length > 150) {
+      toast.error("Lokasi kegiatan maksimal 150 karakter.");
+      return;
+    }
+    if (!formData.time.trim() || formData.time.length > 50) {
+      toast.error("Waktu kegiatan wajib diisi (maksimal 50 karakter).");
+      return;
+    }
+    const numQuota = parseInt(quotaCount, 10);
+    if (isNaN(numQuota) || numQuota < 1 || numQuota > 1000) {
+      toast.error("Target kuota pendonor harus antara 1 sampai 1.000 orang.");
       return;
     }
 
+    const sanitizedPayload = {
+      ...formData,
+      location: cleanLocation,
+      quota: `${numQuota} orang`,
+    };
+
     const isEdit = !!editingId;
     const request = isEdit
-      ? api.put(`/api/jadwal-donors/${editingId}`, formData)
-      : api.post('/api/jadwal-donors', formData);
+      ? api.put(`/api/jadwal-donors/${editingId}`, sanitizedPayload)
+      : api.post('/api/jadwal-donors', sanitizedPayload);
 
     request
       .then(d => d.data || d)
@@ -432,22 +454,34 @@ export function ManageJadwal() {
               )}
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-800 mb-2">Lokasi Kegiatan</label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-semibold text-gray-800">
+                  Lokasi Kegiatan <span className="text-red-500">*</span>
+                </label>
+                <span className="text-[11px] text-muted-foreground">
+                  {formData.location.length}/150
+                </span>
+              </div>
               <input
                 type="text"
+                required
+                maxLength={150}
                 value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, location: e.target.value.replace(/[<>]/g, "") })}
                 className="w-full px-4 py-2.5 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white font-medium text-sm"
                 placeholder="Contoh: Alun-Alun Wates"
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-800 mb-2">Target Kuota Pendonor</label>
+              <label className="block text-sm font-semibold text-gray-800 mb-2">
+                Target Kuota Pendonor <span className="text-red-500">*</span>
+              </label>
               <div className="relative">
                 <input
                   type="number"
-                  min="1"
-                  max="1000"
+                  required
+                  min={1}
+                  max={1000}
                   value={quotaCount}
                   onChange={(e) => handleQuotaChange(e.target.value)}
                   className="w-full px-4 py-2.5 pr-16 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white font-medium text-sm"

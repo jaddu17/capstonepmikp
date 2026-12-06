@@ -74,4 +74,50 @@ class InfografisTest extends TestCase
             'id' => $createdId,
         ]);
     }
+
+    public function test_infografis_validates_nested_fields_lengths_and_sanitizes_html(): void
+    {
+        Http::fake();
+
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+        Sanctum::actingAs($admin);
+
+        // Tolak bulan palsu, tahun bukan 4 digit, quote > 250, stats negatif/teks
+        $invalidRes = $this->postJson('/api/infografis', [
+            'bulan' => 'BulanPalsu',
+            'tahun' => '202699',
+            'kontak' => ['markas' => '<script>evil</script>'],
+            'stats' => ['pertolongan_pertama' => -10],
+            'pelayanan' => [str_repeat('X', 101)],
+            'quote' => str_repeat('Q', 251),
+        ]);
+
+        $invalidRes->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'bulan',
+                'tahun',
+                'kontak.markas',
+                'stats.pertolongan_pertama',
+                'pelayanan.0',
+                'quote',
+            ]);
+
+        // Sanitasi tag HTML pada quote & pelayanan
+        $validRes = $this->postJson('/api/infografis', [
+            'bulan' => 'DESEMBER',
+            'tahun' => '2026',
+            'kontak' => ['markas' => '0274 773244'],
+            'stats' => ['pertolongan_pertama' => 12],
+            'pelayanan' => ['<b>EVAKUASI</b>'],
+            'quote' => '<i>Kemanusiaan</i> untuk semua',
+        ]);
+
+        $validRes->assertStatus(201);
+        $this->assertEquals('Kemanusiaan untuk semua', $validRes->json('quote'));
+        $this->assertEquals(['EVAKUASI'], $validRes->json('pelayanan'));
+    }
 }
