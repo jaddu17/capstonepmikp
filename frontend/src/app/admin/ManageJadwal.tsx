@@ -13,6 +13,7 @@ import { getScheduleStatus, parseJadwalDate } from "@/utils/jadwalHelper";
 interface Schedule {
   id: string;
   date: string;
+  event_date?: string;
   day: string;
   location: string;
   time: string;
@@ -123,20 +124,33 @@ function TimePickerPopover({
 }
 
 export function ManageJadwal() {
+  const PER_PAGE = 8;
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
-  const [activePage, setActivePage] = useState(1);
-  const [historyPage, setHistoryPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [counts, setCounts] = useState({ upcoming: 0, history: 0 });
 
-  const fetchSchedules = () => {
+  const fetchSchedules = (tab: 'active' | 'history' = activeTab, page = 1) => {
     setLoading(true);
     setFetchError("");
-    api.get('/api/jadwal-donors?all=true')
+    const statusParam = tab === 'active' ? 'upcoming' : 'history';
+    api.get(`/api/jadwal-donors?status=${statusParam}&page=${page}&per_page=${PER_PAGE}`)
       .then(res => {
-        const items = Array.isArray(res) ? res : (res?.data || []);
+        const items = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
         setSchedules(items.map((item: any) => ({ ...item, id: item.id.toString() })));
+        setCurrentPage(res?.current_page || page);
+        setTotalPages(res?.last_page || 1);
+        setTotalItems(res?.total ?? items.length);
+        if (res?.counts) {
+          setCounts({
+            upcoming: res.counts.upcoming ?? 0,
+            history: res.counts.history ?? 0,
+          });
+        }
         setLoading(false);
       })
       .catch(err => {
@@ -147,8 +161,8 @@ export function ManageJadwal() {
   };
 
   useEffect(() => {
-    fetchSchedules();
-  }, []);
+    fetchSchedules(activeTab, 1);
+  }, [activeTab]);
 
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -162,39 +176,27 @@ export function ManageJadwal() {
 
   const [formData, setFormData] = useState<Omit<Schedule, "id">>({
     date: "",
+    event_date: "",
     day: "",
     location: "",
     time: "08:00 - 12:00 WIB",
     quota: "100 orang",
   });
 
-  // Pisahkan jadwal menjadi Aktif (Hari ini & Mendatang) vs Riwayat (Selesai)
-  const activeList = schedules.filter(s => getScheduleStatus(s.date) !== 'past');
-  activeList.sort((a, b) => (parseJadwalDate(a.date)?.getTime() || 0) - (parseJadwalDate(b.date)?.getTime() || 0));
-
-  const historyList = schedules.filter(s => getScheduleStatus(s.date) === 'past');
-  historyList.sort((a, b) => (parseJadwalDate(b.date)?.getTime() || 0) - (parseJadwalDate(a.date)?.getTime() || 0));
-
-  const currentList = activeTab === 'active' ? activeList : historyList;
-  const currentPage = activeTab === 'active' ? activePage : historyPage;
-  const setCurrentPage = activeTab === 'active' ? setActivePage : setHistoryPage;
-
-  const PER_PAGE = 8;
-  const totalPages = Math.ceil(currentList.length / PER_PAGE) || 1;
-  const paginatedList = currentList.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
-
   const handleCalendarSelect = (date: Date | undefined) => {
     setSelectedDate(date);
     if (!date) {
-      setFormData(prev => ({ ...prev, date: "", day: "" }));
+      setFormData(prev => ({ ...prev, date: "", event_date: "", day: "" }));
       return;
     }
     const formattedDay = format(date, "EEEE", { locale: id });
     const formattedDate = format(date, "d MMMM yyyy", { locale: id });
+    const formattedIso = format(date, "yyyy-MM-dd");
     setFormData(prev => ({
       ...prev,
       day: formattedDay,
-      date: formattedDate
+      date: formattedDate,
+      event_date: formattedIso,
     }));
     setCalendarOpen(false);
   };
@@ -257,6 +259,7 @@ export function ManageJadwal() {
 
     setFormData({
       date: schedule.date,
+      event_date: schedule.event_date || (parsed ? format(parsed, "yyyy-MM-dd") : ""),
       day: schedule.day,
       location: schedule.location,
       time: schedule.time || "08:00 - 12:00 WIB",
@@ -287,26 +290,23 @@ export function ManageJadwal() {
       .then(d => d.data || d)
       .then(data => {
         const formatted = { ...data, id: data.id?.toString() || editingId || Date.now().toString() };
+        const targetTab: 'active' | 'history' = getScheduleStatus(formatted.event_date || formatted.date) !== 'past' ? 'active' : 'history';
         if (isEdit) {
-          setSchedules(schedules.map(s => s.id === editingId ? formatted : s));
           toast.success("Jadwal berhasil diperbarui!");
           setEditingId(null);
         } else {
-          setSchedules([...schedules, formatted]);
           toast.success("Jadwal berhasil ditambahkan & disinkronkan ke WhatsApp!");
           setIsAdding(false);
-          // Pindahkan langsung ke tab yang relevan berdasarkan tanggal yang dipilih
-          if (getScheduleStatus(formatted.date) !== 'past') {
-            setActiveTab('active');
-            setActivePage(1);
-          } else {
-            setActiveTab('history');
-            setHistoryPage(1);
-          }
         }
         setSelectedDate(undefined);
         setCalendarOpen(false);
-        setFormData({ date: "", day: "", location: "", time: "", quota: "" });
+        setFormData({ date: "", event_date: "", day: "", location: "", time: "", quota: "" });
+
+        if (activeTab !== targetTab) {
+          setActiveTab(targetTab);
+        } else {
+          fetchSchedules(targetTab, 1);
+        }
       })
       .catch((err: any) => {
         console.error(err);
@@ -327,8 +327,9 @@ export function ManageJadwal() {
     if (itemToDelete) {
       api.delete(`/api/jadwal-donors/${itemToDelete}`)
         .then(() => {
-          setSchedules(schedules.filter(s => s.id !== itemToDelete));
           toast.success("Jadwal berhasil dihapus!");
+          const nextPage = schedules.length <= 1 && currentPage > 1 ? currentPage - 1 : currentPage;
+          fetchSchedules(activeTab, nextPage);
         })
         .catch((err: any) => {
           console.error(err);
@@ -512,7 +513,7 @@ export function ManageJadwal() {
           <div className="flex border-b border-border mb-6 gap-2">
             <button
               type="button"
-              onClick={() => { setActiveTab('active'); setActivePage(1); }}
+              onClick={() => setActiveTab('active')}
               className={`inline-flex items-center gap-2.5 px-4 py-3 text-sm font-bold border-b-2 transition-all ${
                 activeTab === 'active'
                   ? 'border-primary text-primary'
@@ -524,13 +525,13 @@ export function ManageJadwal() {
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                 activeTab === 'active' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600'
               }`}>
-                {activeList.length}
+                {counts.upcoming}
               </span>
             </button>
 
             <button
               type="button"
-              onClick={() => { setActiveTab('history'); setHistoryPage(1); }}
+              onClick={() => setActiveTab('history')}
               className={`inline-flex items-center gap-2.5 px-4 py-3 text-sm font-bold border-b-2 transition-all ${
                 activeTab === 'history'
                   ? 'border-primary text-primary'
@@ -542,7 +543,7 @@ export function ManageJadwal() {
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                 activeTab === 'history' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600'
               }`}>
-                {historyList.length}
+                {counts.history}
               </span>
             </button>
           </div>
@@ -578,7 +579,7 @@ export function ManageJadwal() {
                           <AlertCircle className="w-6 h-6" />
                           <span className="text-sm font-medium">{fetchError}</span>
                           <button
-                            onClick={fetchSchedules}
+                            onClick={() => fetchSchedules(activeTab, currentPage)}
                             className="mt-2 text-xs bg-red-100 text-red-800 px-3 py-1.5 rounded-lg hover:bg-red-200 transition-colors font-semibold"
                           >
                             Coba Lagi
@@ -586,7 +587,7 @@ export function ManageJadwal() {
                         </div>
                       </td>
                     </tr>
-                  ) : paginatedList.length === 0 ? (
+                  ) : schedules.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground text-sm">
                         {activeTab === 'active'
@@ -595,8 +596,8 @@ export function ManageJadwal() {
                       </td>
                     </tr>
                   ) : (
-                    paginatedList.map((schedule) => {
-                      const status = getScheduleStatus(schedule.date);
+                    schedules.map((schedule) => {
+                      const status = getScheduleStatus(schedule.event_date || schedule.date);
                       return (
                         <tr key={schedule.id} className="hover:bg-gray-50/80 transition-colors">
                           <td className="px-6 py-4">
@@ -650,13 +651,13 @@ export function ManageJadwal() {
                 </tbody>
               </table>
 
-              {/* Pagination Controls */}
+              {/* Pagination Controls (Server-side) */}
               <Pagination
                 currentPage={currentPage}
                 lastPage={totalPages}
-                total={currentList.length}
+                total={totalItems}
                 perPage={PER_PAGE}
-                onPageChange={(p) => setCurrentPage(p)}
+                onPageChange={(p) => fetchSchedules(activeTab, p)}
               />
             </div>
           </div>

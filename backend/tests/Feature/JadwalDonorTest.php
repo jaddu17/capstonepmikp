@@ -63,7 +63,70 @@ class JadwalDonorTest extends TestCase
 
         $this->assertDatabaseHas('jadwal_donors', [
             'location' => 'Kantor Kapanewon Galur',
+            'event_date' => '2026-10-28',
         ]);
+    }
+
+    public function test_server_side_filtering_upcoming_and_history_with_pagination(): void
+    {
+        $today = \Carbon\Carbon::today('Asia/Jakarta');
+
+        // 2 jadwal mendatang (termasuk hari ini)
+        JadwalDonor::create([
+            'date' => $today->toDateString(),
+            'day' => 'Kamis',
+            'location' => 'Jadwal Hari Ini',
+            'time' => '08:00 - 12:00',
+            'quota' => '50 orang',
+        ]);
+        JadwalDonor::create([
+            'date' => $today->copy()->addDays(3)->toDateString(),
+            'day' => 'Minggu',
+            'location' => 'Jadwal Mendatang',
+            'time' => '08:00 - 12:00',
+            'quota' => '60 orang',
+        ]);
+
+        // 6 jadwal riwayat dalam 30 hari terakhir
+        for ($i = 1; $i <= 6; $i++) {
+            JadwalDonor::create([
+                'date' => $today->copy()->subDays($i)->toDateString(),
+                'day' => 'Senin',
+                'location' => "Riwayat Baru {$i}",
+                'time' => '08:00 - 12:00',
+                'quota' => '40 orang',
+            ]);
+        }
+
+        // 1 jadwal riwayat lama (> 30 hari)
+        JadwalDonor::create([
+            'date' => $today->copy()->subDays(45)->toDateString(),
+            'day' => 'Selasa',
+            'location' => 'Riwayat Sangat Lama',
+            'time' => '08:00 - 12:00',
+            'quota' => '30 orang',
+        ]);
+
+        // 1. Cek upcoming terfilter & berhalaman di server
+        $upcomingRes = $this->getJson('/api/jadwal-donors?status=upcoming&per_page=10');
+        $upcomingRes->assertStatus(200)
+            ->assertJsonStructure(['data', 'current_page', 'total', 'counts']);
+        $this->assertEquals(2, $upcomingRes->json('total'));
+        $this->assertEquals(2, $upcomingRes->json('counts.upcoming'));
+        $this->assertEquals(7, $upcomingRes->json('counts.history'));
+        $this->assertEquals(6, $upcomingRes->json('counts.history_recent'));
+
+        // 2. Cek history publik (30 hari terakhir, maksimal 5 per halaman)
+        $publicHistoryRes = $this->getJson('/api/jadwal-donors?status=history&days=30&per_page=5');
+        $publicHistoryRes->assertStatus(200);
+        $this->assertCount(5, $publicHistoryRes->json('data'));
+        $this->assertEquals(6, $publicHistoryRes->json('total')); // 1 data >30 hari terfilter di SQL!
+
+        // 3. Cek bahwa ?all=true tidak membypass pagination (tetap terpaginasi)
+        $noBypassRes = $this->getJson('/api/jadwal-donors?all=true&per_page=5');
+        $noBypassRes->assertStatus(200)
+            ->assertJsonStructure(['data', 'current_page', 'last_page', 'total']);
+        $this->assertCount(5, $noBypassRes->json('data'));
     }
 
     public function test_jadwal_donor_validation_requires_mandatory_fields(): void

@@ -2,29 +2,51 @@ import { useState, useEffect } from "react";
 import { Calendar, MapPin, Clock, CalendarCheck, History, MessageCircle, CheckCircle2 } from "lucide-react";
 import { api } from "@/config/api";
 import { SITE_CONFIG } from "@/config/site";
-import { getScheduleStatus, parseJadwalDate, isWithinLastDays } from "@/utils/jadwalHelper";
+import { getScheduleStatus, parseJadwalDate } from "@/utils/jadwalHelper";
+import { Pagination } from "./ui/pagination";
 
 interface Schedule {
   id: string;
   date: string;
+  event_date?: string;
   day: string;
   location: string;
   time: string;
   quota: string;
 }
 
+const MAX_PUBLIC_HISTORY = 5;
+const UPCOMING_PER_PAGE = 5;
+
 export function JadwalDonor() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'upcoming' | 'history'>('upcoming');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [counts, setCounts] = useState({ upcoming: 0, historyRecent: 0 });
 
-  useEffect(() => {
+  const fetchSchedules = (tab: 'upcoming' | 'history', page = 1) => {
     setLoading(true);
-    api.get('/api/jadwal-donors?all=true')
-      .then(d => d.data || d)
-      .then(data => {
-        const rawList = Array.isArray(data) ? data : (data?.data ? data.data : []);
+    const endpoint =
+      tab === 'upcoming'
+        ? `/api/jadwal-donors?status=upcoming&page=${page}&per_page=${UPCOMING_PER_PAGE}`
+        : `/api/jadwal-donors?status=history&days=30&page=1&per_page=${MAX_PUBLIC_HISTORY}`;
+
+    api.get(endpoint)
+      .then(res => {
+        const rawList = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
         setSchedules(rawList);
+        setCurrentPage(res?.current_page || page);
+        setTotalPages(res?.last_page || 1);
+        setTotalItems(res?.total ?? rawList.length);
+        if (res?.counts) {
+          setCounts({
+            upcoming: res.counts.upcoming ?? 0,
+            historyRecent: Math.min(res.counts.history_recent ?? 0, MAX_PUBLIC_HISTORY),
+          });
+        }
       })
       .catch(err => {
         console.error("Error fetching jadwal donors:", err);
@@ -32,21 +54,11 @@ export function JadwalDonor() {
       .finally(() => {
         setLoading(false);
       });
-  }, []);
+  };
 
-  // Pisahkan jadwal otomatis: Mendatang & Hari Ini vs Riwayat Selesai
-  const upcomingSchedules = schedules.filter(s => getScheduleStatus(s.date) !== 'past');
-  upcomingSchedules.sort((a, b) => (parseJadwalDate(a.date)?.getTime() || 0) - (parseJadwalDate(b.date)?.getTime() || 0));
-
-  // Riwayat di portal publik dibatasi otomatis untuk 30 hari terakhir (maks. 5 jadwal terbaru)
-  // agar jadwal lama tidak menumpuk selamanya di publik, sedangkan di dashboard Admin tetap tersimpan utuh.
-  const MAX_PUBLIC_HISTORY = 5;
-  const historySchedules = schedules
-    .filter(s => getScheduleStatus(s.date) === 'past' && isWithinLastDays(s.date, 30))
-    .sort((a, b) => (parseJadwalDate(b.date)?.getTime() || 0) - (parseJadwalDate(a.date)?.getTime() || 0))
-    .slice(0, MAX_PUBLIC_HISTORY);
-
-  const displayedSchedules = activeTab === 'upcoming' ? upcomingSchedules : historySchedules;
+  useEffect(() => {
+    fetchSchedules(activeTab, 1);
+  }, [activeTab]);
 
   const renderDateBox = (dateStr: string, dayStr: string, isPast: boolean, isToday: boolean) => {
     const parsed = parseJadwalDate(dateStr);
@@ -105,7 +117,7 @@ export function JadwalDonor() {
               <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                 activeTab === 'upcoming' ? 'bg-primary/10 text-primary' : 'bg-gray-200 text-gray-700'
               }`}>
-                {upcomingSchedules.length}
+                {counts.upcoming}
               </span>
             </button>
 
@@ -123,19 +135,19 @@ export function JadwalDonor() {
               <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                 activeTab === 'history' ? 'bg-gray-200 text-gray-900' : 'bg-gray-200 text-gray-700'
               }`}>
-                {historySchedules.length}
+                {counts.historyRecent}
               </span>
             </button>
           </div>
         </div>
 
-        {/* Daftar Jadwal */}
+        {/* Daftar Jadwal (Server-side Filtered & Paginated) */}
         {loading ? (
           <div className="text-center py-16 text-muted-foreground">
             <div className="inline-block w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-3"></div>
             <p className="text-sm font-medium">Memuat jadwal donor...</p>
           </div>
-        ) : displayedSchedules.length === 0 ? (
+        ) : schedules.length === 0 ? (
           activeTab === 'upcoming' ? (
             <div className="bg-white border-2 border-dashed border-gray-200 rounded-3xl p-8 sm:p-12 text-center max-w-xl mx-auto shadow-xs">
               <div className="w-14 h-14 bg-red-50 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
@@ -162,13 +174,13 @@ export function JadwalDonor() {
           )
         ) : (
           <div className="space-y-4 max-w-4xl mx-auto">
-            {activeTab === 'history' && historySchedules.length > 0 && (
+            {activeTab === 'history' && schedules.length > 0 && (
               <p className="text-xs text-center text-muted-foreground -mt-2 mb-4">
                 *Menampilkan riwayat mobile unit yang selesai dalam 30 hari terakhir (maks. {MAX_PUBLIC_HISTORY} kegiatan).
               </p>
             )}
-            {displayedSchedules.map((schedule) => {
-              const status = getScheduleStatus(schedule.date);
+            {schedules.map((schedule) => {
+              const status = getScheduleStatus(schedule.event_date || schedule.date);
               const isToday = status === 'today';
               const isPast = status === 'past';
 
@@ -254,6 +266,17 @@ export function JadwalDonor() {
                 </div>
               );
             })}
+
+            {/* Pagination server-side untuk jadwal mendatang jika lebih dari 5 */}
+            {activeTab === 'upcoming' && (
+              <Pagination
+                currentPage={currentPage}
+                lastPage={totalPages}
+                total={totalItems}
+                perPage={UPCOMING_PER_PAGE}
+                onPageChange={(p) => fetchSchedules('upcoming', p)}
+              />
+            )}
           </div>
         )}
 

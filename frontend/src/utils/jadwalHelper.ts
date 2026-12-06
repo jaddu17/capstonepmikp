@@ -5,11 +5,22 @@
 
 export function parseJadwalDate(dateStr: string): Date | null {
   if (!dateStr) return null;
+  const trimmed = dateStr.trim();
+
+  // Tangani format SQL DATE "YYYY-MM-DD" sebagai tanggal lokal (hindari pergeseran timezone UTC)
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (isoMatch) {
+    const year = parseInt(isoMatch[1], 10);
+    const month = parseInt(isoMatch[2], 10) - 1;
+    const day = parseInt(isoMatch[3], 10);
+    return new Date(year, month, day);
+  }
+
   const MONTH_NAMES = [
     "januari", "februari", "maret", "april", "mei", "juni",
     "juli", "agustus", "september", "oktober", "november", "desember"
   ];
-  const parts = dateStr.trim().split(/\s+/);
+  const parts = trimmed.split(/\s+/);
   if (parts.length >= 3) {
     const day = parseInt(parts[0], 10);
     const monthIndex = MONTH_NAMES.indexOf(parts[1].toLowerCase());
@@ -18,7 +29,7 @@ export function parseJadwalDate(dateStr: string): Date | null {
       return new Date(year, monthIndex, day);
     }
   }
-  const fallback = new Date(dateStr);
+  const fallback = new Date(trimmed);
   return isNaN(fallback.getTime()) ? null : fallback;
 }
 

@@ -4,17 +4,62 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\JadwalDonor;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class JadwalDonorController extends Controller
 {
     public function index(Request $request)
     {
-        if ($request->boolean('all')) {
-            return response()->json(JadwalDonor::orderBy('created_at', 'asc')->get());
+        $today = Carbon::today('Asia/Jakarta')->toDateString();
+        $recentCutoff = Carbon::today('Asia/Jakarta')->subDays(30)->toDateString();
+
+        $status = $request->query('status');
+        $days = $request->query('days');
+        $perPage = max(1, min(50, (int) $request->query('per_page', 10)));
+
+        $query = JadwalDonor::query();
+
+        if ($status === 'upcoming') {
+            $query->where(function ($q) use ($today) {
+                $q->whereDate('event_date', '>=', $today)
+                  ->orWhereNull('event_date');
+            })->orderBy('event_date', 'asc')->orderBy('id', 'asc');
+        } elseif ($status === 'history') {
+            $query->whereDate('event_date', '<', $today);
+
+            if ($days !== null && is_numeric($days) && (int) $days > 0) {
+                $cutoff = Carbon::today('Asia/Jakarta')->subDays((int) $days)->toDateString();
+                $query->whereDate('event_date', '>=', $cutoff);
+            }
+
+            $query->orderBy('event_date', 'desc')->orderBy('id', 'desc');
+        } else {
+            $query->orderBy('event_date', 'asc')->orderBy('created_at', 'asc');
         }
-        $perPage = $request->query('per_page', 10);
-        return JadwalDonor::orderBy('created_at', 'asc')->paginate((int) $perPage);
+
+        $paginated = $query->paginate($perPage);
+
+        // Ringkasan jumlah (SQL COUNT) untuk badge tab tanpa mengambil seluruh baris data
+        $upcomingCount = JadwalDonor::where(function ($q) use ($today) {
+            $q->whereDate('event_date', '>=', $today)
+              ->orWhereNull('event_date');
+        })->count();
+
+        $historyCount = JadwalDonor::whereDate('event_date', '<', $today)->count();
+
+        $historyRecentCount = JadwalDonor::whereDate('event_date', '<', $today)
+            ->whereDate('event_date', '>=', $recentCutoff)
+            ->count();
+
+        $response = $paginated->toArray();
+        $response['counts'] = [
+            'upcoming' => $upcomingCount,
+            'history' => $historyCount,
+            'history_recent' => $historyRecentCount,
+        ];
+
+        return response()->json($response);
     }
 
     public function store(Request $request)
@@ -22,6 +67,7 @@ class JadwalDonorController extends Controller
         $messages = [
             'date.required' => 'Kolom tanggal wajib diisi.',
             'date.string' => 'Kolom tanggal harus berupa teks.',
+            'event_date.date' => 'Format tanggal tidak valid.',
             'day.required' => 'Kolom hari wajib diisi.',
             'day.string' => 'Kolom hari harus berupa teks.',
             'location.required' => 'Kolom lokasi wajib diisi.',
@@ -33,11 +79,16 @@ class JadwalDonorController extends Controller
 
         $validated = $request->validate([
             'date' => 'required|string',
+            'event_date' => 'nullable|date',
             'day' => 'required|string',
             'location' => 'required|string',
             'time' => 'required|string',
             'quota' => 'nullable|string',
         ], $messages);
+
+        if (empty($validated['event_date'])) {
+            $validated['event_date'] = JadwalDonor::parseDateToIso($validated['date']);
+        }
 
         $jadwal = JadwalDonor::create($validated);
 
@@ -55,6 +106,7 @@ class JadwalDonorController extends Controller
     {
         $messages = [
             'date.string' => 'Kolom tanggal harus berupa teks.',
+            'event_date.date' => 'Format tanggal tidak valid.',
             'day.string' => 'Kolom hari harus berupa teks.',
             'location.string' => 'Kolom lokasi harus diisi.',
             'time.string' => 'Kolom waktu harus berupa teks.',
@@ -63,11 +115,16 @@ class JadwalDonorController extends Controller
 
         $validated = $request->validate([
             'date' => 'sometimes|string',
+            'event_date' => 'nullable|date',
             'day' => 'sometimes|string',
             'location' => 'sometimes|string',
             'time' => 'sometimes|string',
             'quota' => 'nullable|string',
         ], $messages);
+
+        if (array_key_exists('date', $validated) && empty($validated['event_date'])) {
+            $validated['event_date'] = JadwalDonor::parseDateToIso($validated['date']);
+        }
 
         $jadwalDonor->update($validated);
         return response()->json($jadwalDonor);
