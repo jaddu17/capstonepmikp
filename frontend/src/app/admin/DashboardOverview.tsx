@@ -80,7 +80,9 @@ export function DashboardOverview() {
     }
 
     api
-      .get<DashboardStatsData>("/api/dashboard/stats")
+      .get<DashboardStatsData>(
+        isInitial ? "/api/dashboard/stats" : "/api/dashboard/stats?refresh=1"
+      )
       .then((res: any) => {
         setData(res);
       })

@@ -6,12 +6,19 @@ use App\Models\User;
 use App\Models\Visitor;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class VisitorTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
 
     public function test_public_visit_is_tracked_and_deduplicated_per_day(): void
     {
@@ -58,23 +65,46 @@ class VisitorTest extends TestCase
                 'total_visitors' => 2,
                 'total_page_views' => 4,
             ]);
+
+        // Pastikan ringkasan tersimpan di cache
+        $this->assertTrue(Cache::has(Visitor::summaryCacheKey()));
     }
 
-    public function test_admin_paths_are_not_counted_as_public_visits(): void
+    public function test_disallowed_and_spam_paths_are_rejected(): void
     {
-        $res = $this->postJson('/api/visitors/track', ['path' => '/admin/dashboard']);
+        $adminRes = $this->postJson('/api/visitors/track', ['path' => '/admin/dashboard']);
+        $adminRes->assertStatus(422)
+            ->assertJsonValidationErrors(['path']);
 
-        $res->assertStatus(200)
-            ->assertJson([
-                'today_visitors' => 0,
-                'total_visitors' => 0,
-                'total_page_views' => 0,
-            ]);
+        $spamRes = $this->postJson('/api/visitors/track', ['path' => '/halaman-palsu-spam']);
+        $spamRes->assertStatus(422)
+            ->assertJsonValidationErrors(['path']);
 
         $this->assertEquals(0, Visitor::count());
     }
 
-    public function test_public_can_fetch_visitor_summary(): void
+    public function test_visitor_hash_rotates_daily_for_privacy(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 6, 10, 0, 0, 'Asia/Jakarta'));
+        $this->withHeaders(['User-Agent' => 'BrowserPrivacy'])
+            ->postJson('/api/visitors/track', ['path' => '/'])
+            ->assertStatus(200);
+
+        $day1Hash = Visitor::where('visit_date', '2026-12-06')->value('visitor_hash');
+
+        Carbon::setTestNow(Carbon::create(2026, 12, 7, 10, 0, 0, 'Asia/Jakarta'));
+        $this->withHeaders(['User-Agent' => 'BrowserPrivacy'])
+            ->postJson('/api/visitors/track', ['path' => '/'])
+            ->assertStatus(200);
+
+        $day2Hash = Visitor::where('visit_date', '2026-12-07')->value('visitor_hash');
+
+        $this->assertNotEmpty($day1Hash);
+        $this->assertNotEmpty($day2Hash);
+        $this->assertNotEquals($day1Hash, $day2Hash);
+    }
+
+    public function test_public_can_fetch_cached_visitor_summary(): void
     {
         $today = Carbon::today('Asia/Jakarta')->toDateString();
         $yesterday = Carbon::today('Asia/Jakarta')->subDay()->toDateString();
@@ -87,7 +117,7 @@ class VisitorTest extends TestCase
         ]);
 
         Visitor::create([
-            'visitor_hash' => 'hash_1',
+            'visitor_hash' => 'hash_2',
             'visit_date' => $today,
             'path' => '/stok-darah',
             'views' => 2,
@@ -101,6 +131,8 @@ class VisitorTest extends TestCase
                 'total_visitors' => 2,
                 'total_page_views' => 5,
             ]);
+
+        $this->assertTrue(Cache::has(Visitor::summaryCacheKey($today)));
     }
 
     public function test_dashboard_stats_includes_visitor_analytics_and_top_pages(): void

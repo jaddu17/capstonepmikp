@@ -12,13 +12,14 @@ use App\Models\StokDarah;
 use App\Models\Visitor;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     /**
      * Mengambil ringkasan data statistik real-time untuk dashboard admin.
      */
-    public function stats(): JsonResponse
+    public function stats(Request $request): JsonResponse
     {
         // 1. Total Stok Darah (penjumlahan seluruh kantong WB + PRC + TC)
         $totalStok = (int) StokDarah::all()->sum(function ($item) {
@@ -155,7 +156,7 @@ class DashboardController extends Controller
             ];
         }, array_slice($activities, 0, 4));
 
-        $visitorAnalytics = Visitor::getAdminAnalytics();
+        $visitorAnalytics = Visitor::getAdminAnalytics($request->boolean('refresh'));
 
         return response()->json([
             'stats' => [

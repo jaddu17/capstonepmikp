@@ -106,13 +106,7 @@ php artisan schedule:work
 ```
 *Worker ini akan mengecek antrean tugas terjadwal setiap 1 menit tanpa perlu mengonfigurasi cron Linux.*
 
-### B. Untuk Server Produksi (Linux / VPS / cPanel)
-Tambahkan baris berikut ke crontab server pengguna (`crontab -e`):
-```bash
-* * * * * cd /var/www/capstonepmikp/backend && php artisan schedule:run >> /dev/null 2>&1
-```
-
-### C. Eksekusi Seketika (Manual Testing On-Demand)
+### B. Eksekusi Seketika (Manual Testing On-Demand)
 Untuk langsung menguji notifikasi harian tanpa menunggu jam 07:00:
 ```bash
 cd backend
