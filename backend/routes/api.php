@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\InfografisController;
 use App\Http\Controllers\Api\JadwalDonorController;
 use App\Http\Controllers\Api\PesanController;
 use App\Http\Controllers\Api\StokDarahController;
+use App\Http\Controllers\Api\VisitorController;
 
 // ==========================================
 // RUTE PUBLIK (Bisa diakses siapa saja)
@@ -25,6 +26,10 @@ Route::apiResource('infografis', InfografisController::class)->only(['index', 's
 // Masyarakat hanya boleh mengirim data/form (store)
 Route::apiResource('donasis', DonasiController::class)->only(['store']);
 Route::apiResource('pesans', PesanController::class)->only(['store']);
+
+// Pelacakan & Ringkasan Pengunjung Website Publik (Auto Visitor Counter)
+Route::post('visitors/track', [VisitorController::class, 'track'])->middleware('throttle:60,1');
+Route::get('visitors/summary', [VisitorController::class, 'summary'])->middleware('throttle:60,1');
 
 
 // ==========================================

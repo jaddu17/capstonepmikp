@@ -1,9 +1,23 @@
-import { Instagram, MessageCircle, MapPin, Mail } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Instagram, MessageCircle, MapPin, Mail, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import logo from "../../assets/logo_pmi.svg";
 import { SITE_CONFIG } from "@/config/site";
+import {
+  getCachedVisitorSummary,
+  subscribeVisitorSummary,
+  type VisitorSummary,
+} from "@/utils/visitorTracker";
 
 export function Footer() {
+  const [visitorStats, setVisitorStats] = useState<VisitorSummary | null>(() => getCachedVisitorSummary());
+
+  useEffect(() => {
+    return subscribeVisitorSummary((summary) => {
+      setVisitorStats(summary);
+    });
+  }, []);
+
   const quickLinks = [
     { name: "Beranda", href: "/" },
     { name: "Stok Darah", href: "/stok-darah" },
@@ -154,6 +168,32 @@ export function Footer() {
             <p className="text-sm text-gray-400">
               © 2026 PMI Kulon Progo. All rights reserved.
             </p>
+            {visitorStats && (
+              <div
+                className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-gray-800/80 border border-gray-700/80 text-xs text-gray-300"
+                title={`Total tayangan halaman: ${visitorStats.total_page_views.toLocaleString("id-ID")}`}
+              >
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <Eye className="w-3.5 h-3.5 text-gray-400" />
+                <span>
+                  Hari ini:{" "}
+                  <strong className="text-white font-semibold">
+                    {visitorStats.today_visitors.toLocaleString("id-ID")}
+                  </strong>
+                </span>
+                <span className="text-gray-600">•</span>
+                <span>
+                  Total:{" "}
+                  <strong className="text-white font-semibold">
+                    {visitorStats.total_visitors.toLocaleString("id-ID")}
+                  </strong>{" "}
+                  pengunjung
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>

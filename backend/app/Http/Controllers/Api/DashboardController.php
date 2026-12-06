@@ -9,6 +9,7 @@ use App\Models\Infografis;
 use App\Models\JadwalDonor;
 use App\Models\Pesan;
 use App\Models\StokDarah;
+use App\Models\Visitor;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
@@ -154,13 +155,19 @@ class DashboardController extends Controller
             ];
         }, array_slice($activities, 0, 4));
 
+        $visitorAnalytics = Visitor::getAdminAnalytics();
+
         return response()->json([
             'stats' => [
                 'total_stok' => $totalStok,
                 'jadwal_donor' => $totalJadwal,
                 'total_donasi' => $totalDonasi,
                 'total_layanan' => $totalLayanan,
+                'visitors_today' => $visitorAnalytics['today_visitors'],
+                'visitors_total' => $visitorAnalytics['total_visitors'],
+                'page_views_total' => $visitorAnalytics['total_page_views'],
             ],
+            'visitor_analytics' => $visitorAnalytics,
             'alerts' => $alerts,
             'recent_activities' => $formattedActivities,
         ]);
