@@ -12,7 +12,7 @@ export const SITE_CONFIG = {
   whatsapp: "0813-2886-1118",
   whatsappRaw: "6281328861118",
   whatsappLink: "https://wa.me/6281328861118",
-  email: "pmi.kulonprogo@gmail.com",
+  email: "info@pmikulonprogo.com",
   instagram: "@humaspmikulonprogo",
   instagramLink: "https://www.instagram.com/humaspmikulonprogo/",
   mapsLink: "https://maps.app.goo.gl/48zFJTeA3xpcceGo9",

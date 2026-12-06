@@ -17,14 +17,25 @@ class DonasiController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama' => 'nullable|string|max:255',
-            'wa' => 'nullable|string|max:20',
+            'nama' => ['nullable', 'string', 'max:100', 'regex:/^[\p{L}\s.,\'-]+$/u'],
+            'wa' => ['nullable', 'string', 'regex:/^[0-9]{10,15}$/'],
             'keterangan' => 'nullable|string|max:1000',
             // Publik WAJIB upload data base64 asli, dilarang inject path storage langsung (SOP Poin 1 & 6)
             'proof' => ['nullable', 'string', new \App\Rules\Base64ImageRule(allowExistingStorage: false, maxKilobytes: 2048)],
-            'date' => 'required|string',
-            'status' => 'nullable|string',
+            'date' => 'required|string|max:50',
+            'status' => 'nullable|string|max:50',
+        ], [
+            'nama.regex' => 'Nama donatur hanya boleh berisi huruf dan tidak boleh mengandung angka.',
+            'nama.max' => 'Nama donatur maksimal 100 karakter.',
+            'wa.regex' => 'Nomor WhatsApp harus berupa angka (10-15 digit).',
         ]);
+
+        if (isset($validated['nama']) && is_string($validated['nama'])) {
+            $validated['nama'] = trim(strip_tags($validated['nama']));
+        }
+        if (isset($validated['keterangan']) && is_string($validated['keterangan'])) {
+            $validated['keterangan'] = trim(strip_tags($validated['keterangan']));
+        }
 
         if (isset($validated['proof'])) {
             // Simpan bukti transfer ke PRIVATE STORAGE (local disk), tidak terekspos di URL publik (SOP Poin 1)

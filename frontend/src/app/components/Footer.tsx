@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Instagram, MessageCircle, MapPin, Mail, Eye } from "lucide-react";
+import { Instagram, MapPin, Mail, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import logo from "../../assets/logo_pmi.svg";
 import { SITE_CONFIG } from "@/config/site";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 import {
   getCachedVisitorSummary,
   subscribeVisitorSummary,
@@ -42,7 +43,7 @@ export function Footer() {
     },
     {
       name: "WhatsApp Admin",
-      icon: MessageCircle,
+      icon: WhatsAppIcon,
       href: SITE_CONFIG.whatsappLink,
       hoverClass: "hover:bg-[#25D366]",
     },

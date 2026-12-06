@@ -1,8 +1,9 @@
-import { Phone, Mail, MapPin, Send, MessageSquare } from "lucide-react";
+import { Phone, Mail, MapPin, Send } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/config/api";
 import { SITE_CONFIG } from "@/config/site";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 
 export function Kontak() {
   const [formData, setFormData] = useState({
@@ -15,6 +16,19 @@ export function Kontak() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = formData.name.trim();
+    const cleanPhone = formData.phone.trim();
+
+    if (!cleanName || !/^[\p{L}\s.,'-]+$/u.test(cleanName)) {
+      toast.error("Nama lengkap hanya boleh berisi huruf dan tidak boleh mengandung angka.");
+      return;
+    }
+
+    if (!/^[0-9]{10,15}$/.test(cleanPhone)) {
+      toast.error("Nomor WhatsApp harus berupa angka (10–15 digit).");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -29,6 +43,8 @@ export function Kontak() {
 
       await api.post("/api/pesans", {
         ...formData,
+        name: cleanName,
+        phone: cleanPhone,
         subject: "Pertanyaan / Pesan Masyarakat",
         date: formattedDate,
         read: false,
@@ -59,7 +75,7 @@ export function Kontak() {
       link: `mailto:${SITE_CONFIG.email}`,
     },
     {
-      icon: MessageSquare,
+      icon: WhatsAppIcon,
       title: "WhatsApp",
       value: SITE_CONFIG.whatsapp,
       link: SITE_CONFIG.whatsappLink,
@@ -68,7 +84,7 @@ export function Kontak() {
       icon: MapPin,
       title: "Alamat",
       value: SITE_CONFIG.address,
-      link: "#",
+      link: SITE_CONFIG.mapsLink,
     },
   ];
 
@@ -90,6 +106,8 @@ export function Kontak() {
                 <a
                   key={index}
                   href={contact.link}
+                  target={contact.link.startsWith("http") ? "_blank" : undefined}
+                  rel={contact.link.startsWith("http") ? "noopener noreferrer" : undefined}
                   className="flex items-start gap-4 p-4 bg-white rounded-xl border border-border hover:shadow-md transition-shadow"
                 >
                   <div className="flex-shrink-0">
@@ -136,13 +154,15 @@ export function Kontak() {
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   value={formData.name}
                   onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
+                    setFormData({ ...formData, name: e.target.value.replace(/[0-9<>]/g, "") })
                   }
                   className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
                   placeholder="Masukkan nama Anda"
                 />
+                <p className="text-xs text-muted-foreground mt-1">Hanya huruf (tanpa angka).</p>
               </div>
 
               <div>
@@ -150,6 +170,7 @@ export function Kontak() {
                 <input
                   type="email"
                   required
+                  maxLength={255}
                   value={formData.email}
                   onChange={(e) =>
                     setFormData({ ...formData, email: e.target.value })
@@ -163,25 +184,27 @@ export function Kontak() {
                 <label className="block text-sm mb-2">Nomor WhatsApp</label>
                 <input
                   type="tel"
+                  inputMode="numeric"
                   required
+                  maxLength={15}
                   value={formData.phone}
                   onChange={(e) =>
-                    setFormData({ ...formData, phone: e.target.value })
+                    setFormData({ ...formData, phone: e.target.value.replace(/\D/g, "") })
                   }
                   className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
                   placeholder="Contoh: 08123456789"
                 />
+                <p className="text-xs text-muted-foreground mt-1">Hanya angka (10–15 digit).</p>
               </div>
-
-
 
               <div>
                 <label className="block text-sm mb-2">Pesan</label>
                 <textarea
                   required
+                  maxLength={5000}
                   value={formData.message}
                   onChange={(e) =>
-                    setFormData({ ...formData, message: e.target.value })
+                    setFormData({ ...formData, message: e.target.value.replace(/[<>]/g, "") })
                   }
                   rows={4}
                   className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"

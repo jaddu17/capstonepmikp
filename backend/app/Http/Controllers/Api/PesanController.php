@@ -45,9 +45,9 @@ class PesanController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:100',
+            'name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.,\'-]+$/u'],
             'email' => 'required|email|max:255',
-            'phone' => 'nullable|string|max:25',
+            'phone' => ['nullable', 'string', 'regex:/^[0-9]{10,15}$/'],
             'type' => 'nullable|string|max:50',
             'subject' => 'nullable|string|max:255',
             'message' => 'required|string|max:5000',
@@ -55,6 +55,9 @@ class PesanController extends Controller
             'read' => 'boolean',
             'replied' => 'boolean',
             'reply_text' => 'nullable|string',
+        ], [
+            'name.regex' => 'Nama lengkap hanya boleh berisi huruf dan tidak boleh mengandung angka.',
+            'phone.regex' => 'Nomor WhatsApp harus berupa angka (10-15 digit).',
         ]);
 
         if (empty($validated['subject'])) {

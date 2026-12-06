@@ -1,5 +1,6 @@
 import { CheckCircle, AlertCircle, ClipboardList, Activity, Droplet, Heart, Clock, UserCheck } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 
 export function InfoDonorDarah() {
   const syarat = [
@@ -308,9 +309,10 @@ export function InfoDonorDarah() {
                 href={SITE_CONFIG.whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-white text-primary px-8 py-4 rounded-xl font-bold hover:scale-105 transition-transform shadow-lg relative z-10 flex-shrink-0"
+                className="inline-flex items-center gap-2.5 bg-white text-primary px-8 py-4 rounded-xl font-bold hover:scale-105 transition-transform shadow-lg relative z-10 flex-shrink-0"
               >
-                Hubungi WhatsApp ({SITE_CONFIG.whatsapp})
+                <WhatsAppIcon className="w-5 h-5 text-[#25D366]" />
+                <span>Hubungi WhatsApp ({SITE_CONFIG.whatsapp})</span>
               </a>
             </div>
           </div>

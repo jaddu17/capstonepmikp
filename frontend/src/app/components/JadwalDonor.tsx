@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { Calendar, MapPin, Clock, CalendarCheck, History, MessageCircle, CheckCircle2 } from "lucide-react";
+import { Calendar, MapPin, Clock, CalendarCheck, History, CheckCircle2 } from "lucide-react";
 import { api } from "@/config/api";
 import { SITE_CONFIG } from "@/config/site";
 import { getScheduleStatus, parseJadwalDate } from "@/utils/jadwalHelper";
 import { Pagination } from "./ui/pagination";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 
 interface Schedule {
   id: string;
@@ -163,7 +164,7 @@ export function JadwalDonor() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-[#C21219] transition-all shadow-sm"
               >
-                <MessageCircle className="w-4 h-4" />
+                <WhatsAppIcon className="w-4 h-4" />
                 <span>Hubungi WhatsApp PMI</span>
               </a>
             </div>
@@ -257,7 +258,7 @@ export function JadwalDonor() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center justify-center gap-2 bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-[#C21219] transition-all shadow-sm shadow-primary/20 hover:shadow-md hover:scale-[1.02] w-full md:w-auto"
                         >
-                          <MessageCircle className="w-4 h-4" />
+                          <WhatsAppIcon className="w-4 h-4" />
                           <span>Daftar via WA</span>
                         </a>
                       )}

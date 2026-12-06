@@ -188,4 +188,16 @@ class DonasiTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['proof']);
     }
+
+    public function test_donation_rejects_digits_in_name_and_letters_in_whatsapp(): void
+    {
+        $response = $this->postJson('/api/donasis', [
+            'nama' => 'Budi123',
+            'wa' => '0812abc456',
+            'date' => '24 Oktober 2026',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['nama', 'wa']);
+    }
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Calendar, ArrowRight, X, Clock, Tag, Share2, Loader2, AlertCircle } from "lucide-react";
+import { Calendar, ArrowRight, X, Clock, Tag, Share2, Check, Loader2, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 import { api, getStorageUrl } from "@/config/api";
 import { Pagination } from "./ui/pagination";
 
@@ -17,6 +18,7 @@ interface NewsItem {
 export function Berita() {
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [copiedShare, setCopiedShare] = useState(false);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -33,6 +35,16 @@ export function Berita() {
         setTotalItems(res.total || items.length);
         setCurrentPage(res.current_page || page);
         setNewsList(items);
+
+        // Buka otomatis artikel jika pengunjung datang dari tautan Bagikan (?artikel=ID)
+        const artikelParam = new URLSearchParams(window.location.search).get("artikel");
+        if (artikelParam && page === 1) {
+          const matched = items.find((item: NewsItem) => String(item.id) === artikelParam);
+          if (matched) {
+            setSelectedNews(matched);
+          }
+        }
+
         setLoading(false);
       })
       .catch(err => {
@@ -45,6 +57,47 @@ export function Berita() {
   useEffect(() => {
     fetchNews(1);
   }, []);
+
+  const handleShareNews = async (news: NewsItem) => {
+    const shareUrl = `${window.location.origin}/berita${news.id ? `?artikel=${encodeURIComponent(String(news.id))}` : ""}`;
+    const shareTitle = `${news.title} - PMI Kulon Progo`;
+    const shareText = news.excerpt || news.title;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = shareUrl;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      }
+      setCopiedShare(true);
+      toast.success("Tautan berita berhasil disalin!");
+      setTimeout(() => setCopiedShare(false), 2500);
+    } catch {
+      toast.error("Gagal menyalin tautan berita.");
+    }
+  };
 
   const getCategoryColor = (category: string) => {
     const colors: Record<string, string> = {
@@ -203,9 +256,22 @@ export function Berita() {
                   </div>
                   
                   <div className="flex gap-3">
-                    <button className="flex items-center gap-2 px-6 py-3 bg-gray-100 hover:bg-gray-200 rounded-2xl font-bold text-sm transition-all">
-                      <Share2 className="w-4 h-4" />
-                      Bagikan
+                    <button
+                      type="button"
+                      onClick={() => handleShareNews(selectedNews)}
+                      className="flex items-center gap-2 px-6 py-3 bg-gray-100 hover:bg-gray-200 rounded-2xl font-bold text-sm transition-all cursor-pointer"
+                    >
+                      {copiedShare ? (
+                        <>
+                          <Check className="w-4 h-4 text-emerald-600" />
+                          <span className="text-emerald-700">Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Share2 className="w-4 h-4" />
+                          <span>Bagikan</span>
+                        </>
+                      )}
                     </button>
                     <button 
                       onClick={() => setSelectedNews(null)}

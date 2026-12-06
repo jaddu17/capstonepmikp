@@ -18,6 +18,20 @@ export function Donasi() {
 
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = formData.nama.trim();
+    const cleanWa = formData.wa.trim();
+
+    if (cleanName && !/^[\p{L}\s.,'-]+$/u.test(cleanName)) {
+      toast.error("Nama tidak boleh mengandung angka atau karakter yang tidak valid.");
+      return;
+    }
+
+    if (cleanWa && !/^[0-9]{10,15}$/.test(cleanWa)) {
+      toast.error("Nomor WhatsApp harus berupa angka (10–15 digit).");
+      return;
+    }
+
+    setFormData((prev) => ({ ...prev, nama: cleanName, wa: cleanWa }));
     setStep(2);
   };
 
@@ -94,31 +108,43 @@ export function Donasi() {
                   </label>
                   <input
                     type="text"
+                    maxLength={100}
                     value={formData.nama}
-                    onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, nama: e.target.value.replace(/[0-9<>]/g, "") })
+                    }
                     className="w-full px-4 py-3 bg-gray-50 border border-border rounded-xl focus:ring-2 focus:ring-primary/20 focus:outline-none"
                     placeholder="Nama Lengkap"
                   />
+                  <p className="text-xs text-muted-foreground mt-1">Hanya huruf (tanpa angka).</p>
                 </div>
                 <div>
                   <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
                     <Phone className="w-4 h-4 text-primary" /> No. WhatsApp (Opsional)
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={15}
                     value={formData.wa}
-                    onChange={(e) => setFormData({ ...formData, wa: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, wa: e.target.value.replace(/\D/g, "") })
+                    }
                     className="w-full px-4 py-3 bg-gray-50 border border-border rounded-xl focus:ring-2 focus:ring-primary/20 focus:outline-none"
                     placeholder="0812xxxx"
                   />
+                  <p className="text-xs text-muted-foreground mt-1">Hanya angka (10–15 digit).</p>
                 </div>
                 <div>
                   <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
                     <MessageSquare className="w-4 h-4 text-primary" /> Keterangan (Opsional)
                   </label>
                   <textarea
+                    maxLength={500}
                     value={formData.keterangan}
-                    onChange={(e) => setFormData({ ...formData, keterangan: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, keterangan: e.target.value.replace(/[<>]/g, "") })
+                    }
                     className="w-full px-4 py-3 bg-gray-50 border border-border rounded-xl focus:ring-2 focus:ring-primary/20 focus:outline-none h-24 resize-none"
                     placeholder="Pesan atau doa Anda..."
                   />

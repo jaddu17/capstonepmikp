@@ -133,4 +133,17 @@ class PesanTest extends TestCase
         $responseDelete = $this->deleteJson("/api/pesans/{$pesan->id}");
         $responseDelete->assertStatus(401);
     }
+
+    public function test_pesan_rejects_digits_in_name_and_letters_in_phone(): void
+    {
+        $response = $this->postJson('/api/pesans', [
+            'name' => 'Ahmad99',
+            'email' => 'ahmad@gmail.com',
+            'phone' => '0812xyz999',
+            'message' => 'Halo PMI',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['name', 'phone']);
+    }
 }
