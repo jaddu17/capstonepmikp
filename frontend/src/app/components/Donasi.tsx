@@ -21,7 +21,7 @@ export function Donasi() {
     const cleanName = formData.nama.trim();
     const cleanWa = formData.wa.trim();
 
-    if (cleanName && !/^[\p{L}\s.,'-]+$/u.test(cleanName)) {
+    if (cleanName && !/^[\p{L}\s.,'()-]+$/u.test(cleanName)) {
       toast.error("Nama tidak boleh mengandung angka atau karakter yang tidak valid.");
       return;
     }

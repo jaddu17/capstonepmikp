@@ -17,7 +17,7 @@ class DonasiController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama' => ['nullable', 'string', 'max:100', 'regex:/^[\p{L}\s.,\'-]+$/u'],
+            'nama' => ['nullable', 'string', 'max:100', 'regex:/^[\p{L}\s.,\'()-]+$/u'],
             'wa' => ['nullable', 'string', 'regex:/^[0-9]{10,15}$/'],
             'keterangan' => 'nullable|string|max:1000',
             // Publik WAJIB upload data base64 asli, dilarang inject path storage langsung (SOP Poin 1 & 6)

@@ -200,4 +200,26 @@ class DonasiTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['nama', 'wa']);
     }
+
+    public function test_donation_accepts_parentheses_in_name(): void
+    {
+        $validProof = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+        $response = $this->postJson('/api/donasis', [
+            'nama' => 'Hamba Allah (NN)',
+            'wa' => '081234567890',
+            'keterangan' => 'Semoga bermanfaat',
+            'proof' => $validProof,
+            'date' => '24 Oktober 2026',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonFragment([
+                'nama' => 'Hamba Allah (NN)',
+            ]);
+
+        $this->assertDatabaseHas('donasis', [
+            'nama' => 'Hamba Allah (NN)',
+        ]);
+    }
 }

@@ -19,7 +19,7 @@ export function Kontak() {
     const cleanName = formData.name.trim();
     const cleanPhone = formData.phone.trim();
 
-    if (!cleanName || !/^[\p{L}\s.,'-]+$/u.test(cleanName)) {
+    if (!cleanName || !/^[\p{L}\s.,'()-]+$/u.test(cleanName)) {
       toast.error("Nama lengkap hanya boleh berisi huruf dan tidak boleh mengandung angka.");
       return;
     }

@@ -25,7 +25,7 @@ export function Berita() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
-  const fetchNews = (page = 1) => {
+  const fetchNews = (page = 1, isInitialLoad = false) => {
     setLoading(true);
     setFetchError("");
     api.get(`/api/beritas?page=${page}`)
@@ -36,12 +36,25 @@ export function Berita() {
         setCurrentPage(res.current_page || page);
         setNewsList(items);
 
-        // Buka otomatis artikel jika pengunjung datang dari tautan Bagikan (?artikel=ID)
-        const artikelParam = new URLSearchParams(window.location.search).get("artikel");
-        if (artikelParam && page === 1) {
-          const matched = items.find((item: NewsItem) => String(item.id) === artikelParam);
-          if (matched) {
-            setSelectedNews(matched);
+        // Cek parameter ?artikel hanya sekali saat halaman pertama kali dibuka
+        if (isInitialLoad) {
+          const artikelParam = new URLSearchParams(window.location.search).get("artikel")?.trim();
+          if (artikelParam && /^\d+$/.test(artikelParam)) {
+            const matched = items.find((item: NewsItem) => String(item.id) === artikelParam);
+            if (matched) {
+              setSelectedNews(matched);
+            } else {
+              api.get(`/api/beritas/${artikelParam}`)
+                .then(detailRes => {
+                  const article = detailRes?.data || detailRes;
+                  if (article && article.id && article.published !== false) {
+                    setSelectedNews(article);
+                  }
+                })
+                .catch(() => {
+                  // Abaikan jika artikel tidak ditemukan (404) atau error
+                });
+            }
           }
         }
 
@@ -55,11 +68,12 @@ export function Berita() {
   };
 
   useEffect(() => {
-    fetchNews(1);
+    fetchNews(1, true);
   }, []);
 
   const handleShareNews = async (news: NewsItem) => {
-    const shareUrl = `${window.location.origin}/berita${news.id ? `?artikel=${encodeURIComponent(String(news.id))}` : ""}`;
+    const basePath = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+    const shareUrl = `${window.location.origin}${basePath}/berita${news.id ? `?artikel=${encodeURIComponent(String(news.id))}` : ""}`;
     const shareTitle = `${news.title} - PMI Kulon Progo`;
     const shareText = news.excerpt || news.title;
 

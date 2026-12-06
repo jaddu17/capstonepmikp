@@ -45,7 +45,7 @@ class PesanController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.,\'-]+$/u'],
+            'name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.,\'()-]+$/u'],
             'email' => 'required|email|max:255',
             'phone' => ['nullable', 'string', 'regex:/^[0-9]{10,15}$/'],
             'type' => 'nullable|string|max:50',
