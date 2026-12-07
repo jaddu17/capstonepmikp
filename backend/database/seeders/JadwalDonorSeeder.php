@@ -33,22 +33,26 @@ class JadwalDonorSeeder extends Seeder
 
         $schedules = [
             array_merge($d1, [
+                'instansi' => 'Pemkab Kulon Progo',
                 'location' => 'Alun-Alun Wates',
                 'time' => '08:00 - 12:00 WIB',
                 'quota' => '100 orang',
             ]),
             array_merge($d2, [
+                'instansi' => null,
                 'location' => 'Kantor PMI Kulon Progo',
                 'time' => '08:30 - 13:00 WIB',
                 'quota' => '80 orang',
             ]),
             array_merge($d3, [
+                'instansi' => 'Kapanewon Sentolo',
                 'location' => 'Pasar Sentolo',
                 'time' => '08:00 - 12:00 WIB',
                 'quota' => '75 orang',
             ]),
             array_merge($d4, [
-                'location' => 'Kapanewon Pengasih',
+                'instansi' => 'Kapanewon Pengasih',
+                'location' => 'Aula Kapanewon Pengasih',
                 'time' => '09:00 - 13:00 WIB',
                 'quota' => '60 orang',
             ]),

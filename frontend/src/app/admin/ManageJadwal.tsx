@@ -15,6 +15,7 @@ interface Schedule {
   date: string;
   event_date?: string;
   day: string;
+  instansi?: string;
   location: string;
   time: string;
   quota: string;
@@ -178,6 +179,7 @@ export function ManageJadwal() {
     date: "",
     event_date: "",
     day: "",
+    instansi: "",
     location: "",
     time: "08:00 - 12:00 WIB",
     quota: "100 orang",
@@ -236,7 +238,9 @@ export function ManageJadwal() {
     setQuotaCount("100");
     setFormData({
       date: "",
+      event_date: "",
       day: "",
+      instansi: "",
       location: "",
       time: "08:00 - 12:00 WIB",
       quota: "100 orang"
@@ -267,6 +271,7 @@ export function ManageJadwal() {
       date: schedule.date,
       event_date: schedule.event_date || (parsed ? format(parsed, "yyyy-MM-dd") : ""),
       day: schedule.day,
+      instansi: schedule.instansi || "",
       location: schedule.location,
       time: schedule.time || "08:00 - 12:00 WIB",
       quota: schedule.quota || "100 orang",
@@ -278,13 +283,18 @@ export function ManageJadwal() {
       toast.error("Silakan pilih tanggal kegiatan terlebih dahulu.");
       return;
     }
+    const cleanInstansi = (formData.instansi || "").replace(/[<>]/g, "").trim();
+    if (cleanInstansi.length > 150) {
+      toast.error("Nama instansi / mitra maksimal 150 karakter.");
+      return;
+    }
     const cleanLocation = formData.location.replace(/[<>]/g, "").trim();
     if (!cleanLocation) {
-      toast.error("Lokasi kegiatan wajib diisi.");
+      toast.error("Tempat / lokasi kegiatan wajib diisi.");
       return;
     }
     if (cleanLocation.length > 150) {
-      toast.error("Lokasi kegiatan maksimal 150 karakter.");
+      toast.error("Tempat / lokasi kegiatan maksimal 150 karakter.");
       return;
     }
     if (!formData.time.trim() || formData.time.length > 50) {
@@ -299,6 +309,7 @@ export function ManageJadwal() {
 
     const sanitizedPayload = {
       ...formData,
+      instansi: cleanInstansi || null,
       location: cleanLocation,
       quota: `${numQuota} orang`,
     };
@@ -322,7 +333,7 @@ export function ManageJadwal() {
         }
         setSelectedDate(undefined);
         setCalendarOpen(false);
-        setFormData({ date: "", event_date: "", day: "", location: "", time: "", quota: "" });
+        setFormData({ date: "", event_date: "", day: "", instansi: "", location: "", time: "", quota: "" });
 
         if (activeTab !== targetTab) {
           setActiveTab(targetTab);
@@ -377,16 +388,16 @@ export function ManageJadwal() {
     setStartTime("08:00");
     setEndTime("12:00");
     setQuotaCount("100");
-    setFormData({ date: "", day: "", location: "", time: "08:00 - 12:00 WIB", quota: "100 orang" });
+    setFormData({ date: "", event_date: "", day: "", instansi: "", location: "", time: "08:00 - 12:00 WIB", quota: "100 orang" });
   };
 
   return (
     <DashboardLayout>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold mb-2">Kelola Jadwal Donor Darah</h1>
+          <h1 className="text-2xl font-bold mb-2">Kelola Jadwal Kegiatan Mobile Unit</h1>
           <p className="text-muted-foreground">
-            Tambah, edit, atau hapus jadwal mobile unit donor darah
+            Tambah, edit, atau hapus jadwal kegiatan mobile unit PMI Kulon Progo
           </p>
         </div>
         {!isAdding && !editingId && (
@@ -456,7 +467,28 @@ export function ManageJadwal() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-sm font-semibold text-gray-800">
-                  Lokasi Kegiatan <span className="text-red-500">*</span>
+                  Instansi / Mitra Kolaborasi <span className="text-xs font-normal text-muted-foreground">(Opsional)</span>
+                </label>
+                <span className="text-[11px] text-muted-foreground">
+                  {(formData.instansi || "").length}/150
+                </span>
+              </div>
+              <input
+                type="text"
+                maxLength={150}
+                value={formData.instansi || ""}
+                onChange={(e) => setFormData({ ...formData, instansi: e.target.value.replace(/[<>]/g, "") })}
+                className="w-full px-4 py-2.5 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white font-medium text-sm"
+                placeholder="Contoh: Paguyuban Sarukun Andum Ludiro / SMK N 1 Samigaluh"
+              />
+              <p className="text-[11px] text-muted-foreground mt-1">
+                *Kosongkan jika kegiatan diselenggarakan langsung oleh PMI tanpa mitra kolaborasi.
+              </p>
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-semibold text-gray-800">
+                  Tempat / Lokasi Kegiatan <span className="text-red-500">*</span>
                 </label>
                 <span className="text-[11px] text-muted-foreground">
                   {formData.location.length}/150
@@ -469,10 +501,10 @@ export function ManageJadwal() {
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value.replace(/[<>]/g, "") })}
                 className="w-full px-4 py-2.5 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white font-medium text-sm"
-                placeholder="Contoh: Alun-Alun Wates"
+                placeholder="Contoh: Aula RSU Santo Yusup Boro / Jl. Sanun No.23, Wates"
               />
             </div>
-            <div>
+            <div className="md:col-span-2">
               <label className="block text-sm font-semibold text-gray-800 mb-2">
                 Target Kuota Pendonor <span className="text-red-500">*</span>
               </label>
@@ -590,7 +622,8 @@ export function ManageJadwal() {
                     <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Status</th>
                     <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Tanggal</th>
                     <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Hari</th>
-                    <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Lokasi</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Instansi / Mitra</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Tempat</th>
                     <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Waktu</th>
                     <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Kuota</th>
                     <th className="px-6 py-3.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">Aksi</th>
@@ -599,7 +632,7 @@ export function ManageJadwal() {
                 <tbody className="divide-y divide-border">
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-16 text-center text-muted-foreground">
+                      <td colSpan={8} className="px-6 py-16 text-center text-muted-foreground">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Loader2 className="w-6 h-6 animate-spin text-primary" />
                           <span className="text-sm">Memuat data jadwal...</span>
@@ -608,7 +641,7 @@ export function ManageJadwal() {
                     </tr>
                   ) : fetchError ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center text-red-600">
+                      <td colSpan={8} className="px-6 py-12 text-center text-red-600">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <AlertCircle className="w-6 h-6" />
                           <span className="text-sm font-medium">{fetchError}</span>
@@ -623,10 +656,10 @@ export function ManageJadwal() {
                     </tr>
                   ) : schedules.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground text-sm">
+                      <td colSpan={8} className="px-6 py-12 text-center text-muted-foreground text-sm">
                         {activeTab === 'active'
-                          ? "Belum ada jadwal donor aktif atau mendatang. Klik 'Tambah Jadwal' untuk membuat baru."
-                          : "Belum ada riwayat jadwal donor yang telah selesai."}
+                          ? "Belum ada jadwal kegiatan mobile unit aktif atau mendatang. Klik 'Tambah Jadwal' untuk membuat baru."
+                          : "Belum ada riwayat jadwal kegiatan mobile unit yang telah selesai."}
                       </td>
                     </tr>
                   ) : (
@@ -657,7 +690,14 @@ export function ManageJadwal() {
                           </td>
                           <td className="px-6 py-4 font-semibold text-gray-900">{schedule.date}</td>
                           <td className="px-6 py-4 text-gray-700">{schedule.day}</td>
-                          <td className="px-6 py-4 font-medium text-gray-900">{schedule.location}</td>
+                          <td className="px-6 py-4 font-semibold text-gray-900">
+                            {schedule.instansi ? (
+                              schedule.instansi
+                            ) : (
+                              <span className="text-xs font-normal italic text-muted-foreground">Mandiri (PMI)</span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 font-medium text-gray-700">{schedule.location}</td>
                           <td className="px-6 py-4 text-gray-600">{schedule.time}</td>
                           <td className="px-6 py-4 text-gray-600">{schedule.quota}</td>
                           <td className="px-6 py-4">

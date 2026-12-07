@@ -22,7 +22,7 @@ export function Footer() {
   const quickLinks = [
     { name: "Beranda", href: "/" },
     { name: "Stok Darah", href: "/stok-darah" },
-    { name: "Jadwal Donor", href: "/jadwal" },
+    { name: "Jadwal Mobile Unit", href: "/jadwal" },
     { name: "Berita", href: "/berita" },
     { name: "Donasi", href: "/donasi" },
   ];

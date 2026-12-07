@@ -1,5 +1,6 @@
-import { ClipboardCheck, FileText, Smartphone, Truck, MessageCircle } from "lucide-react";
+import { ClipboardCheck, FileText, Smartphone, Truck } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 export function ProsedurDarah() {
   const steps = [
@@ -29,10 +30,9 @@ export function ProsedurDarah() {
     }
   ];
 
-  const handleWhatsApp = () => {
-    const message = "Halo Admin PMI Kulon Progo, saya ingin menanyakan prosedur/permintaan stok darah untuk pasien...";
-    window.open(`https://wa.me/${SITE_CONFIG.whatsappRaw}?text=${encodeURIComponent(message)}`, "_blank");
-  };
+  const whatsappHref = `${SITE_CONFIG.whatsappLink}?text=${encodeURIComponent(
+    "Halo Admin PMI Kulon Progo, saya ingin menanyakan prosedur/permintaan stok darah untuk pasien..."
+  )}`;
 
   return (
     <section className="py-20 bg-white">
@@ -72,13 +72,10 @@ export function ProsedurDarah() {
               <h3 className="text-3xl font-black mb-2">Butuh Darah Mendesak?</h3>
               <p className="text-red-100 font-medium text-lg">Hubungi petugas kami langsung melalui WhatsApp untuk respon cepat 24 jam.</p>
             </div>
-            <button 
-              onClick={handleWhatsApp}
-              className="flex items-center gap-4 bg-white text-primary px-10 py-5 rounded-2xl font-black text-lg hover:bg-gray-50 transition-all shadow-xl hover:shadow-2xl active:scale-95 group"
-            >
-              <MessageCircle className="w-8 h-8 text-green-500 group-hover:rotate-12 transition-transform" />
-              KIRIM PERMINTAAN WA
-            </button>
+            <WhatsAppButton
+              href={whatsappHref}
+              label="Kirim Permintaan via WhatsApp"
+            />
           </div>
         </div>
       </div>

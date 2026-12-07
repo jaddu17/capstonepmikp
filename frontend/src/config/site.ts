@@ -12,13 +12,14 @@ export const SITE_CONFIG = {
   whatsapp: "0813-2886-1118",
   whatsappRaw: "6281328861118",
   whatsappLink: "https://wa.me/6281328861118",
+  p2d2sWhatsapp: "0852-8302-7655",
+  p2d2sWhatsappRaw: "6285283027655",
+  p2d2sWhatsappLink: "https://wa.me/6285283027655",
   email: "info@pmikulonprogo.com",
   instagram: "@humaspmikulonprogo",
   instagramLink: "https://www.instagram.com/humaspmikulonprogo/",
   mapsLink: "https://maps.app.goo.gl/48zFJTeA3xpcceGo9",
   emergencyContact: "(0274) 773456 / 0813-2886-1118",
-  massDonorFormUrl: "https://bit.ly/PermohonanDonorDarahMassal",
-  massDonorFormLabel: "bit.ly/PermohonanDonorDarahMassal",
   weatherApiUrl:
     import.meta.env.VITE_WEATHER_API_URL || "https://api.open-meteo.com/v1/forecast",
 };

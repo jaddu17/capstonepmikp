@@ -14,6 +14,7 @@ class JadwalDonor extends Model
         'date',
         'event_date',
         'day',
+        'instansi',
         'location',
         'time',
         'quota',

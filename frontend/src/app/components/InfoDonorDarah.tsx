@@ -1,6 +1,6 @@
 import { CheckCircle, AlertCircle, ClipboardList, Activity, Droplet, Heart, Clock, UserCheck } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
-import { WhatsAppIcon } from "./WhatsAppIcon";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 export function InfoDonorDarah() {
   const syarat = [
@@ -268,10 +268,18 @@ export function InfoDonorDarah() {
                 title: "Pengisian Formulir",
                 desc: (
                   <>
-                    Wajib mengisi link permohonan kegiatan secara online di:{" "}
-                    <a href={SITE_CONFIG.massDonorFormUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 font-bold hover:underline">
-                      {SITE_CONFIG.massDonorFormLabel}
+                    Wajib mengisi formulir permohonan kegiatan donor darah massal. Tautan formulir dapat diminta terlebih dahulu dengan menghubungi{" "}
+                    <a
+                      href={`${SITE_CONFIG.p2d2sWhatsappLink}?text=${encodeURIComponent(
+                        "Halo P2D2S UDD PMI Kabupaten Kulon Progo, kami ingin mengajukan kegiatan donor darah Mobile Unit dan meminta tautan formulir permohonannya."
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 font-bold hover:underline"
+                    >
+                      WhatsApp P2D2S UDD PMI ({SITE_CONFIG.p2d2sWhatsapp})
                     </a>
+                    .
                   </>
                 ),
               },
@@ -305,15 +313,13 @@ export function InfoDonorDarah() {
                   Untuk konfirmasi lebih lanjut dan pengecekan ketersediaan jadwal Mobile Unit, silakan hubungi admin kami.
                 </p>
               </div>
-              <a
-                href={SITE_CONFIG.whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2.5 bg-white text-primary px-8 py-4 rounded-xl font-bold hover:scale-105 transition-transform shadow-lg relative z-10 flex-shrink-0"
-              >
-                <WhatsAppIcon className="w-5 h-5 text-[#25D366]" />
-                <span>Hubungi WhatsApp ({SITE_CONFIG.whatsapp})</span>
-              </a>
+              <WhatsAppButton
+                href={`${SITE_CONFIG.p2d2sWhatsappLink}?text=${encodeURIComponent(
+                  "Halo P2D2S UDD PMI Kabupaten Kulon Progo, kami ingin mengonfirmasi ketersediaan jadwal Mobile Unit dan meminta tautan formulir permohonannya."
+                )}`}
+                label={`Hubungi P2D2S (${SITE_CONFIG.p2d2sWhatsapp})`}
+                className="relative z-10"
+              />
             </div>
           </div>
       </div>

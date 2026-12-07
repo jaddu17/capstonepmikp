@@ -219,7 +219,7 @@ export function DashboardLayout({ children, isDirty = false }: DashboardLayoutPr
   const menuItems = [
     { icon: LayoutDashboard, label: "Dashboard", path: "/admin/dashboard" },
     { icon: Droplet, label: "Stok Darah", path: "/admin/stok-darah" },
-    { icon: Calendar, label: "Jadwal Donor", path: "/admin/jadwal" },
+    { icon: Calendar, label: "Jadwal Mobile Unit", path: "/admin/jadwal" },
     { icon: Newspaper, label: "Berita", path: "/admin/berita" },
     { icon: MessageSquare, label: "Pesan Masuk", path: "/admin/pesan" },
     { icon: PieChart, label: "Infografis", path: "/admin/infografis" },

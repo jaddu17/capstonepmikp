@@ -11,7 +11,7 @@ export function Header() {
     { name: "Beranda", href: "/" },
     { name: "Stok Darah", href: "/stok-darah" },
     { name: "Info Donor", href: "/info-donor" },
-    { name: "Jadwal Donor", href: "/jadwal" },
+    { name: "Jadwal Mobile Unit", href: "/jadwal" },
     { name: "Berita", href: "/berita" },
     { name: "Donasi", href: "/donasi" },
     { name: "Kontak", href: "/kontak" },

@@ -1,16 +1,17 @@
 import { useState, useEffect } from "react";
-import { Calendar, MapPin, Clock, CalendarCheck, History, CheckCircle2 } from "lucide-react";
+import { Calendar, MapPin, Clock, CalendarCheck, History, CheckCircle2, Building2 } from "lucide-react";
 import { api } from "@/config/api";
 import { SITE_CONFIG } from "@/config/site";
 import { getScheduleStatus, parseJadwalDate } from "@/utils/jadwalHelper";
 import { Pagination } from "./ui/pagination";
-import { WhatsAppIcon } from "./WhatsAppIcon";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 interface Schedule {
   id: string;
   date: string;
   event_date?: string;
   day: string;
+  instansi?: string | null;
   location: string;
   time: string;
   quota: string;
@@ -50,7 +51,7 @@ export function JadwalDonor() {
         }
       })
       .catch(err => {
-        console.error("Error fetching jadwal donors:", err);
+        console.error("Error fetching jadwal mobile unit:", err);
       })
       .finally(() => {
         setLoading(false);
@@ -94,10 +95,10 @@ export function JadwalDonor() {
             <Calendar className="w-8 h-8 text-primary" />
           </div>
           <h2 className="text-3xl md:text-4xl font-black text-gray-900 mb-3 tracking-tight">
-            Jadwal Mobile Unit Donor Darah
+            Jadwal Kegiatan Mobile Unit
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            Kunjungan mobile unit PMI Kulon Progo untuk pelayanan donor darah masal langsung di tengah masyarakat.
+            Jadwal kunjungan kegiatan mobile unit PMI Kulon Progo di berbagai instansi dan lokasi wilayah Kulon Progo.
           </p>
         </div>
 
@@ -146,7 +147,7 @@ export function JadwalDonor() {
         {loading ? (
           <div className="text-center py-16 text-muted-foreground">
             <div className="inline-block w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p className="text-sm font-medium">Memuat jadwal donor...</p>
+            <p className="text-sm font-medium">Memuat jadwal kegiatan mobile unit...</p>
           </div>
         ) : schedules.length === 0 ? (
           activeTab === 'upcoming' ? (
@@ -154,36 +155,32 @@ export function JadwalDonor() {
               <div className="w-14 h-14 bg-red-50 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <Calendar className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">Belum Ada Jadwal Mobile Unit Mendatang</h3>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Belum Ada Jadwal Kegiatan Mobile Unit Mendatang</h3>
               <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-                Agenda kunjungan mobile unit berikutnya sedang dipersiapkan. Untuk donor darah rutin, Anda tetap dapat langsung mengunjungi <strong>Markas PMI Kulon Progo</strong> setiap hari.
+                Agenda kunjungan mobile unit berikutnya sedang dipersiapkan. Untuk donor darah rutin atau pengajuan kegiatan instansi, Anda dapat menghubungi <strong>PMI Kulon Progo</strong>.
               </p>
-              <a
-                href={SITE_CONFIG.whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-[#C21219] transition-all shadow-sm"
-              >
-                <WhatsAppIcon className="w-4 h-4" />
-                <span>Hubungi WhatsApp PMI</span>
-              </a>
+              <WhatsAppButton
+                href={SITE_CONFIG.p2d2sWhatsappLink}
+                label={`Hubungi P2D2S (${SITE_CONFIG.p2d2sWhatsapp})`}
+              />
             </div>
           ) : (
             <div className="bg-gray-50 border border-gray-200 rounded-2xl p-10 text-center text-muted-foreground text-sm max-w-xl mx-auto">
-              Belum ada riwayat kegiatan donor darah yang selesai dalam 30 hari terakhir.
+              Belum ada riwayat kegiatan mobile unit yang selesai dalam 30 hari terakhir.
             </div>
           )
         ) : (
           <div className="space-y-4 max-w-4xl mx-auto">
             {activeTab === 'history' && schedules.length > 0 && (
               <p className="text-xs text-center text-muted-foreground -mt-2 mb-4">
-                *Menampilkan riwayat mobile unit yang selesai dalam 30 hari terakhir (maks. {MAX_PUBLIC_HISTORY} kegiatan).
+                *Menampilkan riwayat kegiatan mobile unit yang selesai dalam 30 hari terakhir (maks. {MAX_PUBLIC_HISTORY} kegiatan).
               </p>
             )}
             {schedules.map((schedule) => {
               const status = getScheduleStatus(schedule.event_date || schedule.date);
               const isToday = status === 'today';
               const isPast = status === 'past';
+              const hasInstansi = Boolean(schedule.instansi && schedule.instansi.trim() !== "");
 
               return (
                 <div
@@ -202,8 +199,8 @@ export function JadwalDonor() {
                       {renderDateBox(schedule.date, schedule.day, isPast, isToday)}
                     </div>
 
-                    {/* Informasi Lokasi & Waktu */}
-                    <div className="flex-1 space-y-2.5">
+                    {/* Informasi Instansi, Tempat & Waktu */}
+                    <div className="flex-1 space-y-2">
                       <div className="flex items-center gap-2.5 flex-wrap">
                         {isToday && (
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500 text-white rounded-full text-[11px] font-black uppercase tracking-wider shadow-xs">
@@ -221,14 +218,30 @@ export function JadwalDonor() {
                         )}
                       </div>
 
-                      <div className="flex items-start gap-2">
-                        <MapPin className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-                        <h3 className="font-bold text-gray-900 text-base sm:text-lg leading-snug">
-                          {schedule.location}
-                        </h3>
-                      </div>
+                      {hasInstansi ? (
+                        <>
+                          <div className="flex items-start gap-2">
+                            <Building2 className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                            <h3 className="font-bold text-gray-900 text-base sm:text-lg leading-snug">
+                              <span className="font-normal text-gray-900">Berkolaborasi dengan </span>
+                              {schedule.instansi}
+                            </h3>
+                          </div>
+                          <div className="flex items-start gap-2 text-sm text-gray-700 font-medium">
+                            <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
+                            <span>{schedule.location}</span>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex items-start gap-2">
+                          <MapPin className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                          <h3 className="font-bold text-gray-900 text-base sm:text-lg leading-snug">
+                            {schedule.location}
+                          </h3>
+                        </div>
+                      )}
 
-                      <div className="flex flex-wrap gap-4 text-xs sm:text-sm text-muted-foreground font-medium">
+                      <div className="flex flex-wrap gap-4 text-xs sm:text-sm text-muted-foreground font-medium pt-0.5">
                         <div className="flex items-center gap-1.5">
                           <Clock className="w-4 h-4 text-gray-400" />
                           <span>{schedule.time}</span>
@@ -242,27 +255,15 @@ export function JadwalDonor() {
                       </div>
                     </div>
 
-                    {/* Tombol Aksi */}
-                    <div className="flex-shrink-0 pt-2 md:pt-0">
-                      {isPast ? (
+                    {/* Status Selesai untuk Riwayat */}
+                    {isPast && (
+                      <div className="flex-shrink-0 pt-2 md:pt-0">
                         <div className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 text-gray-500 rounded-xl text-xs font-bold border border-gray-200">
                           <CheckCircle2 className="w-4 h-4 text-gray-400" />
                           <span>Selesai Terlaksana</span>
                         </div>
-                      ) : (
-                        <a
-                          href={`https://wa.me/${SITE_CONFIG.whatsappRaw}?text=${encodeURIComponent(
-                            `Halo Admin PMI Kulon Progo, saya ingin mendaftar donor darah untuk jadwal di ${schedule.location} (${schedule.day}, ${schedule.date}).`
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-2 bg-primary text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-[#C21219] transition-all shadow-sm shadow-primary/20 hover:shadow-md hover:scale-[1.02] w-full md:w-auto"
-                        >
-                          <WhatsAppIcon className="w-4 h-4" />
-                          <span>Daftar via WA</span>
-                        </a>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -281,22 +282,33 @@ export function JadwalDonor() {
           </div>
         )}
 
-        {/* Panduan & Syarat Donor */}
+        {/* Syarat Pengajuan Donor Darah (Mobile Unit) */}
         <div className="mt-14 bg-blue-50/70 border border-blue-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto shadow-xs">
           <h3 className="font-bold text-blue-950 text-base sm:text-lg mb-3 flex items-center gap-2">
-            <span>Syarat & Prosedur Donor Darah:</span>
+            <span>Syarat Pengajuan Donor Darah (Mobile Unit):</span>
           </h3>
           <ol className="list-decimal list-inside space-y-2 text-xs sm:text-sm text-blue-900 leading-relaxed font-medium">
-            <li>Datang langsung ke lokasi mobile unit sesuai jam operasional di atas.</li>
-            <li>Membawa kartu identitas resmi (KTP / SIM / Kartu Pendonor PMI).</li>
-            <li>Berusia 17–60 tahun dengan berat badan minimal 45 kg.</li>
-            <li>Pemeriksaan kesehatan singkat di lokasi (cek tekanan darah dan kadar hemoglobin/Hb).</li>
-            <li>Proses pengambilan darah hanya berlangsung sekitar 10–15 menit.</li>
-            <li>Istirahat sejenak dan nikmati nutrisi pemulihan yang telah disiapkan tim PMI.</li>
+            <li>Menyediakan ruangan representatif (dalam ruangan sejuk, bukan tenda, lantai bukan cor/konblok, penerangan cukup, serta melampirkan foto ruangan).</li>
+            <li>Menyediakan fasilitas petugas screening (2 meja &amp; 6 kursi) serta meja dan kursi ruang tunggu untuk pendonor.</li>
+            <li>Tersedia akses parkir khusus untuk kendaraan operasional PMI agar mobilitas mudah.</li>
+            <li>Menyediakan konsumsi minuman hangat bagi pendonor (teh, kopi, wedang jahe, dll.).</li>
+            <li>Durasi pelaksanaan kegiatan kurang lebih 4 jam; seluruh peralatan medis disediakan PMI dan bebas biaya administrasi (100% gratis).</li>
+            <li>
+              Menghubungi <strong>P2D2S UDD PMI Kabupaten Kulon Progo</strong> melalui WhatsApp terlebih dahulu untuk konfirmasi jadwal dan mendapatkan tautan formulir permohonan kegiatan donor darah massal.
+            </li>
           </ol>
-          <p className="mt-4 text-xs text-blue-700 bg-white/60 p-3 rounded-xl border border-blue-100">
-            💡 <strong>Tips:</strong> Pastikan Anda telah tidur cukup minimal 5 jam dan sudah makan sebelum menuju ke lokasi donor.
-          </p>
+          <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-blue-800 bg-white/75 p-4 rounded-2xl border border-blue-100">
+            <p className="leading-relaxed">
+              💡 <strong>Pengajuan Mobile Unit:</strong> Silakan hubungi petugas <strong>P2D2S UDD PMI Kulon Progo</strong> via WhatsApp untuk mengecek ketersediaan jadwal dan meminta link formulir permohonan resmi.
+            </p>
+            <WhatsAppButton
+              href={`${SITE_CONFIG.p2d2sWhatsappLink}?text=${encodeURIComponent(
+                "Halo P2D2S UDD PMI Kabupaten Kulon Progo, kami ingin mengajukan kegiatan donor darah Mobile Unit dan meminta tautan formulir permohonannya."
+              )}`}
+              label={`Hubungi P2D2S (${SITE_CONFIG.p2d2sWhatsapp})`}
+              size="sm"
+            />
+          </div>
         </div>
       </div>
     </section>

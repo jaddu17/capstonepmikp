@@ -106,8 +106,9 @@ class DashboardController extends Controller
 
         $recentJadwal = JadwalDonor::orderBy('created_at', 'desc')->take(2)->get();
         foreach ($recentJadwal as $j) {
+            $tempat = $j->instansi ? "{$j->instansi} ({$j->location})" : ($j->location ?: 'Kulon Progo');
             $activities[] = [
-                'action' => 'Tambah jadwal donor di ' . ($j->location ?: 'Kulon Progo'),
+                'action' => 'Tambah jadwal mobile unit di ' . $tempat,
                 'timestamp' => $j->created_at,
                 'user' => 'Admin',
             ];

@@ -49,7 +49,8 @@ class JadwalDonorTest extends TestCase
         $payload = [
             'date' => '28 Oktober 2026',
             'day' => 'Rabu',
-            'location' => 'Kantor Kapanewon Galur',
+            'instansi' => 'Kapanewon Galur',
+            'location' => 'Aula Kantor Kapanewon Galur',
             'time' => '08:30 - 11:30',
             'quota' => '60 Kantong',
         ];
@@ -58,11 +59,13 @@ class JadwalDonorTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonFragment([
-                'location' => 'Kantor Kapanewon Galur',
+                'instansi' => 'Kapanewon Galur',
+                'location' => 'Aula Kantor Kapanewon Galur',
             ]);
 
         $this->assertDatabaseHas('jadwal_donors', [
-            'location' => 'Kantor Kapanewon Galur',
+            'instansi' => 'Kapanewon Galur',
+            'location' => 'Aula Kantor Kapanewon Galur',
             'event_date' => '2026-10-28',
         ]);
     }

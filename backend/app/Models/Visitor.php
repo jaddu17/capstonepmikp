@@ -96,7 +96,7 @@ class Visitor extends Model
             '/' => 'Beranda',
             '/stok-darah' => 'Stok Darah',
             '/info-donor' => 'Info Donor',
-            '/jadwal' => 'Jadwal Donor',
+            '/jadwal' => 'Jadwal Mobile Unit',
             '/berita' => 'Berita & Artikel',
             '/donasi' => 'Donasi Kemanusiaan',
             '/kontak' => 'Kontak & Pesan',

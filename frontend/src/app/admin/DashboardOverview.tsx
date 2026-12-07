@@ -109,7 +109,7 @@ export function DashboardOverview() {
     },
     {
       icon: Calendar,
-      label: "Jadwal Donor Aktif",
+      label: "Jadwal Mobile Unit",
       value: data?.stats?.jadwal_donor ?? 0,
       unit: "kegiatan",
       color: "bg-blue-500",

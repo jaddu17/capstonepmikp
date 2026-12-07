@@ -74,9 +74,11 @@ class JadwalDonorController extends Controller
             'day.required' => 'Kolom hari wajib diisi.',
             'day.string' => 'Kolom hari harus berupa teks.',
             'day.in' => 'Kolom hari harus berupa nama hari yang valid (Senin-Minggu).',
-            'location.required' => 'Kolom lokasi wajib diisi.',
-            'location.string' => 'Kolom lokasi harus berupa teks.',
-            'location.max' => 'Kolom lokasi maksimal 150 karakter.',
+            'instansi.string' => 'Kolom instansi harus berupa teks.',
+            'instansi.max' => 'Kolom instansi maksimal 150 karakter.',
+            'location.required' => 'Kolom tempat/lokasi wajib diisi.',
+            'location.string' => 'Kolom tempat/lokasi harus berupa teks.',
+            'location.max' => 'Kolom tempat/lokasi maksimal 150 karakter.',
             'time.required' => 'Kolom waktu wajib diisi.',
             'time.string' => 'Kolom waktu harus berupa teks.',
             'time.max' => 'Kolom waktu maksimal 50 karakter.',
@@ -88,6 +90,7 @@ class JadwalDonorController extends Controller
             'date' => 'required|string|max:50',
             'event_date' => 'nullable|date',
             'day' => 'required|string|max:20|in:' . self::VALID_DAYS,
+            'instansi' => 'nullable|string|max:150',
             'location' => 'required|string|max:150',
             'time' => 'required|string|max:50',
             'quota' => 'nullable|string|max:50',
@@ -119,8 +122,10 @@ class JadwalDonorController extends Controller
             'event_date.date' => 'Format tanggal tidak valid.',
             'day.string' => 'Kolom hari harus berupa teks.',
             'day.in' => 'Kolom hari harus berupa nama hari yang valid (Senin-Minggu).',
-            'location.string' => 'Kolom lokasi harus berupa teks.',
-            'location.max' => 'Kolom lokasi maksimal 150 karakter.',
+            'instansi.string' => 'Kolom instansi harus berupa teks.',
+            'instansi.max' => 'Kolom instansi maksimal 150 karakter.',
+            'location.string' => 'Kolom tempat/lokasi harus berupa teks.',
+            'location.max' => 'Kolom tempat/lokasi maksimal 150 karakter.',
             'time.string' => 'Kolom waktu harus berupa teks.',
             'time.max' => 'Kolom waktu maksimal 50 karakter.',
             'quota.string' => 'Kolom kuota harus berupa teks.',
@@ -131,6 +136,7 @@ class JadwalDonorController extends Controller
             'date' => 'sometimes|string|max:50',
             'event_date' => 'nullable|date',
             'day' => 'sometimes|string|max:20|in:' . self::VALID_DAYS,
+            'instansi' => 'nullable|string|max:150',
             'location' => 'sometimes|string|max:150',
             'time' => 'sometimes|string|max:50',
             'quota' => 'nullable|string|max:50',
@@ -157,7 +163,7 @@ class JadwalDonorController extends Controller
      */
     private function sanitizeFields(array $data): array
     {
-        foreach (['date', 'day', 'location', 'time', 'quota'] as $field) {
+        foreach (['date', 'day', 'instansi', 'location', 'time', 'quota'] as $field) {
             if (isset($data[$field]) && is_string($data[$field])) {
                 $data[$field] = trim(strip_tags($data[$field]));
             }
