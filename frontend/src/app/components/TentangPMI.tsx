@@ -1,4 +1,5 @@
 import { Target, Eye } from "lucide-react";
+import maskotPmi from "../../assets/maskot_pmi.png";
 
 export function TentangPMI() {
   const values = [
@@ -49,30 +50,53 @@ export function TentangPMI() {
           ))}
         </div>
 
-        <div className="bg-gradient-to-br from-[#C21219] to-[#8B1529] text-white rounded-2xl p-8 md:p-12">
-          <div className="max-w-3xl mx-auto text-center">
-            <h3 className="text-2xl font-bold mb-4">
-              Lebih dari Sekadar Donor Darah
-            </h3>
-            <p className="text-white/90 mb-6 leading-relaxed">
-              PMI Kulon Progo tidak hanya fokus pada donor darah, tetapi juga aktif dalam
-              berbagai kegiatan kemanusiaan seperti tanggap darurat bencana, pertolongan
-              pertama pada kecelakaan, pelatihan relawan, edukasi kesehatan masyarakat,
-              dan program sosial lainnya. Kami berkomitmen untuk meningkatkan transparansi
-              dan akuntabilitas dalam setiap kegiatan yang kami lakukan.
-            </p>
-            <div className="grid sm:grid-cols-3 gap-6 mt-8">
-              <div>
-                <div className="text-3xl font-bold mb-1">25+</div>
-                <div className="text-sm text-white/80">Tahun Pengabdian</div>
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#C21219] to-[#8B1529] text-white rounded-3xl p-8 md:p-12 shadow-xl">
+          {/* Dekorasi cahaya halus */}
+          <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-black/15 blur-3xl" />
+
+          <div className="relative z-10 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Konten Teks & Capaian */}
+            <div className="lg:col-span-8 text-center lg:text-left">
+              <div className="inline-block px-3.5 py-1 bg-white/15 border border-white/20 rounded-full text-xs font-bold uppercase tracking-widest mb-4">
+                Relawan PMI Kulon Progo
               </div>
-              <div>
-                <div className="text-3xl font-bold mb-1">200+</div>
-                <div className="text-sm text-white/80">Relawan Aktif</div>
+              <h3 className="text-2xl sm:text-3xl font-extrabold mb-4 tracking-tight">
+                Lebih dari Sekadar Donor Darah
+              </h3>
+              <p className="text-white/90 mb-8 leading-relaxed text-sm sm:text-base">
+                PMI Kulon Progo tidak hanya fokus pada donor darah, tetapi juga aktif dalam
+                berbagai kegiatan kemanusiaan seperti tanggap darurat bencana, pertolongan
+                pertama pada kecelakaan, pelatihan relawan, edukasi kesehatan masyarakat,
+                dan program sosial lainnya. Kami berkomitmen untuk meningkatkan transparansi
+                dan akuntabilitas dalam setiap kegiatan yang kami lakukan.
+              </p>
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur-xs">
+                  <div className="text-3xl font-extrabold mb-1">25+</div>
+                  <div className="text-xs sm:text-sm text-white/85">Tahun Pengabdian</div>
+                </div>
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur-xs">
+                  <div className="text-3xl font-extrabold mb-1">200+</div>
+                  <div className="text-xs sm:text-sm text-white/85">Relawan Aktif</div>
+                </div>
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur-xs">
+                  <div className="text-3xl font-extrabold mb-1">50K+</div>
+                  <div className="text-xs sm:text-sm text-white/85">Masyarakat Terlayani</div>
+                </div>
               </div>
-              <div>
-                <div className="text-3xl font-bold mb-1">50K+</div>
-                <div className="text-sm text-white/80">Masyarakat Terlayani</div>
+            </div>
+
+            {/* Ilustrasi Maskot PMI (menghadap ke kiri menyapa teks) */}
+            <div className="lg:col-span-4 flex justify-center lg:justify-end">
+              <div className="relative flex items-center justify-center">
+                <div className="absolute w-52 h-52 sm:w-60 sm:h-60 rounded-full bg-white/95 shadow-2xl border-4 border-white/30" />
+                <img
+                  src={maskotPmi}
+                  alt="Maskot Relawan PMI Kulon Progo"
+                  className="relative z-10 w-56 sm:w-64 h-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.28)] hover:scale-105 transition-transform duration-500 select-none"
+                  loading="lazy"
+                />
               </div>
             </div>
           </div>
