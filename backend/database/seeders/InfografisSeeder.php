@@ -26,7 +26,9 @@ class InfografisSeeder extends Seeder
                 'kebakaran' => 8,
                 'bencana_alam' => 0,
                 'evakuasi_jenazah' => 3,
-                'home_emergency' => 7
+                'home_emergency' => 7,
+                'kegiatan_donor_darah' => 12,
+                'permintaan_darah' => 45,
             ],
             'dokumentasi' => [
                 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=800',

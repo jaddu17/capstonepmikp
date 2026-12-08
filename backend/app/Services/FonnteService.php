@@ -127,6 +127,8 @@ class FonnteService
         $kebakaran = $stats['kebakaran'] ?? 0;
         $bencana = $stats['bencana_alam'] ?? 0;
         $jenazah = $stats['evakuasi_jenazah'] ?? 0;
+        $donorDarah = $stats['kegiatan_donor_darah'] ?? 0;
+        $permintaanDarah = $stats['permintaan_darah'] ?? 0;
 
         $quote = !empty($infografis->quote) ? "💬 _{$infografis->quote}_\n\n" : "";
 
@@ -138,7 +140,9 @@ class FonnteService
                  . "   • Bencana Alam : {$bencana} Lokasi\n"
                  . "   • Kebakaran : {$kebakaran} Kejadian\n"
                  . "   • Evakuasi Jenazah : {$jenazah} Pasien\n"
-                 . "   • Home Emergency / Ambulans : {$ambulance} Layanan\n\n"
+                 . "   • Home Emergency / Ambulans : {$ambulance} Layanan\n"
+                 . "   • Kegiatan Donor Darah : {$donorDarah} Kegiatan\n"
+                 . "   • Permintaan Darah : {$permintaanDarah} Permintaan\n\n"
                  . $quote
                  . "Informasi dan dokumentasi pelayanan lengkap dapat dilihat di website resmi PMI Kulon Progo.";
 

@@ -44,7 +44,7 @@ export function InfoDonorDarah() {
       no: "07",
       icon: AlertCircle,
       title: "TIDAK KONSUMSI OBAT DALAM:",
-      desc: "• 7 hari terakhir untuk obat antibiotik\n• 3 hari terakhir untuk obat analgetik / antipiretik\n• 4 jam setelah konsumsi obat penurun tekanan darah minimal 5 mg dan hanya satu macam obat",
+      desc: "• 7 hari terakhir untuk obat antibiotik\n• 3 hari terakhir untuk obat analgetik / antipiretik\n• 4 jam setelah konsumsi obat penurun tekanan darah maksimal 5 mg dan hanya satu macam obat",
     },
     {
       no: "08",
@@ -230,98 +230,98 @@ export function InfoDonorDarah() {
           </p>
         </div>
 
-          <div className="flex flex-col gap-4 mb-16 max-w-4xl mx-auto">
-            {[
-              {
-                title: "Ruangan Representatif",
-                desc: "Dalam ruangan sejuk (bukan tenda), lantai bukan cor/konblok, penerangan cukup, dan akses mudah. Wajib melampirkan foto ruangan.",
-              },
-              {
-                title: "Fasilitas Petugas",
-                desc: "Menyediakan 2 Meja dan 6 Kursi khusus untuk petugas screening donor.",
-              },
-              {
-                title: "Fasilitas Pendonor",
-                desc: "Menyediakan Meja dan Kursi secukupnya di area ruang tunggu untuk kenyamanan pendonor.",
-              },
-              {
-                title: "Akses Parkir",
-                desc: "Tersedia tempat parkir khusus untuk kendaraan Operasional PMI yang memudahkan mobilitas keluar masuk.",
-              },
-              {
-                title: "Konsumsi Pendonor",
-                desc: "Menyediakan minuman hangat untuk pendonor (Teh, Kopi, Wedang Uwuh, Wedang Jahe, dll / Bebas).",
-              },
-              {
-                title: "Durasi Kegiatan",
-                desc: "Pelaksanaan kegiatan donor darah berlangsung kurang lebih selama 4 jam.",
-              },
-              {
-                title: "Peralatan Medis",
-                desc: "Tidak perlu khawatir, semua peralatan medis untuk pengambilan darah sepenuhnya disediakan oleh PMI.",
-              },
-              {
-                title: "Bebas Biaya",
-                desc: "Seluruh proses pengadaan kegiatan Mobile Unit PMI ini tidak dipungut biaya administrasi (100% Free).",
-              },
-              {
-                title: "Pengisian Formulir",
-                desc: (
-                  <>
-                    Wajib mengisi formulir permohonan kegiatan donor darah massal. Tautan formulir dapat diminta terlebih dahulu dengan menghubungi{" "}
-                    <a
-                      href={`${SITE_CONFIG.p2d2sWhatsappLink}?text=${encodeURIComponent(
-                        "Halo P2D2S UDD PMI Kabupaten Kulon Progo, kami ingin mengajukan kegiatan donor darah Mobile Unit dan meminta tautan formulir permohonannya."
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 font-bold hover:underline"
-                    >
-                      WhatsApp P2D2S UDD PMI ({SITE_CONFIG.p2d2sWhatsapp})
-                    </a>
-                    .
-                  </>
-                ),
-              },
-            ].map((item, idx) => (
-              <div
-                key={idx}
-                className="bg-white border-2 border-gray-100 rounded-[1.5rem] p-5 sm:p-6 hover:border-primary/30 hover:shadow-lg transition-all flex items-start gap-4 sm:gap-6 group relative overflow-hidden"
-              >
+        <div className="flex flex-col gap-4 mb-16 max-w-4xl mx-auto">
+          {[
+            {
+              title: "Ruangan Representatif",
+              desc: "Dalam ruangan sejuk (bukan tenda), lantai bukan cor/konblok, penerangan cukup, dan akses mudah. Wajib melampirkan foto ruangan.",
+            },
+            {
+              title: "Fasilitas Petugas",
+              desc: "Menyediakan 2 Meja dan 6 Kursi khusus untuk petugas screening donor.",
+            },
+            {
+              title: "Fasilitas Pendonor",
+              desc: "Menyediakan Meja dan Kursi secukupnya di area ruang tunggu untuk kenyamanan pendonor.",
+            },
+            {
+              title: "Akses Parkir",
+              desc: "Tersedia tempat parkir khusus untuk kendaraan Operasional PMI yang memudahkan mobilitas keluar masuk.",
+            },
+            {
+              title: "Konsumsi Pendonor",
+              desc: "Menyediakan minuman hangat untuk pendonor (Teh, Kopi, Wedang Uwuh, Wedang Jahe, dll / Bebas).",
+            },
+            {
+              title: "Durasi Kegiatan",
+              desc: "Pelaksanaan kegiatan donor darah berlangsung kurang lebih selama 4 jam.",
+            },
+            {
+              title: "Peralatan Medis",
+              desc: "Tidak perlu khawatir, semua peralatan medis untuk pengambilan darah sepenuhnya disediakan oleh PMI.",
+            },
+            {
+              title: "Bebas Biaya",
+              desc: "Seluruh proses pengadaan kegiatan Mobile Unit PMI ini tidak dipungut biaya administrasi (100% Free).",
+            },
+            {
+              title: "Pengisian Formulir",
+              desc: (
+                <>
+                  Wajib mengisi formulir permohonan kegiatan donor darah massal. Tautan formulir dapat diminta terlebih dahulu dengan menghubungi{" "}
+                  <a
+                    href={`${SITE_CONFIG.p2d2sWhatsappLink}?text=${encodeURIComponent(
+                      "Halo P2D2S UDD PMI Kabupaten Kulon Progo, kami ingin mengajukan kegiatan donor darah Mobile Unit dan meminta tautan formulir permohonannya."
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 font-bold hover:underline"
+                  >
+                    WhatsApp P2D2S UDD PMI ({SITE_CONFIG.p2d2sWhatsapp})
+                  </a>
+                  .
+                </>
+              ),
+            },
+          ].map((item, idx) => (
+            <div
+              key={idx}
+              className="bg-white border-2 border-gray-100 rounded-[1.5rem] p-5 sm:p-6 hover:border-primary/30 hover:shadow-lg transition-all flex items-start gap-4 sm:gap-6 group relative overflow-hidden"
+            >
 
-                
-                <div className="relative z-10 flex-shrink-0">
-                  <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center font-black text-white transition-colors text-lg shadow-sm border border-primary/20">
-                    {idx + 1}
-                  </div>
-                </div>
-                <div className="relative z-10 flex-1 pt-1">
-                  <h3 className="text-lg sm:text-xl font-bold text-gray-800 mb-2">{item.title}</h3>
-                  <div className="text-gray-500 text-sm sm:text-base leading-relaxed">
-                    {item.desc}
-                  </div>
+
+              <div className="relative z-10 flex-shrink-0">
+                <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center font-black text-white transition-colors text-lg shadow-sm border border-primary/20">
+                  {idx + 1}
                 </div>
               </div>
-            ))}
-            
-            {/* Card Khusus Kontak WA */}
-            <div className="bg-gradient-to-br from-primary to-[#8B1529] rounded-[2rem] p-8 sm:p-10 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between text-white mt-4 gap-6 text-center md:text-left">
-              <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
-              <div className="relative z-10 max-w-lg">
-                <h3 className="text-2xl font-black mb-2">Punya Pertanyaan Lebih Lanjut?</h3>
-                <p className="text-white/80">
-                  Untuk konfirmasi lebih lanjut dan pengecekan ketersediaan jadwal Mobile Unit, silakan hubungi admin kami.
-                </p>
+              <div className="relative z-10 flex-1 pt-1">
+                <h3 className="text-lg sm:text-xl font-bold text-gray-800 mb-2">{item.title}</h3>
+                <div className="text-gray-500 text-sm sm:text-base leading-relaxed">
+                  {item.desc}
+                </div>
               </div>
-              <WhatsAppButton
-                href={`${SITE_CONFIG.p2d2sWhatsappLink}?text=${encodeURIComponent(
-                  "Halo P2D2S UDD PMI Kabupaten Kulon Progo, kami ingin mengonfirmasi ketersediaan jadwal Mobile Unit dan meminta tautan formulir permohonannya."
-                )}`}
-                label={`Hubungi P2D2S (${SITE_CONFIG.p2d2sWhatsapp})`}
-                className="relative z-10"
-              />
             </div>
+          ))}
+
+          {/* Card Khusus Kontak WA */}
+          <div className="bg-gradient-to-br from-primary to-[#8B1529] rounded-[2rem] p-8 sm:p-10 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between text-white mt-4 gap-6 text-center md:text-left">
+            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+            <div className="relative z-10 max-w-lg">
+              <h3 className="text-2xl font-black mb-2">Punya Pertanyaan Lebih Lanjut?</h3>
+              <p className="text-white/80">
+                Untuk konfirmasi lebih lanjut dan pengecekan ketersediaan jadwal Mobile Unit, silakan hubungi admin kami.
+              </p>
+            </div>
+            <WhatsAppButton
+              href={`${SITE_CONFIG.p2d2sWhatsappLink}?text=${encodeURIComponent(
+                "Halo P2D2S UDD PMI Kabupaten Kulon Progo, kami ingin mengonfirmasi ketersediaan jadwal Mobile Unit dan meminta tautan formulir permohonannya."
+              )}`}
+              label={`Hubungi P2D2S (${SITE_CONFIG.p2d2sWhatsapp})`}
+              className="relative z-10"
+            />
           </div>
+        </div>
       </div>
     </section>
   );

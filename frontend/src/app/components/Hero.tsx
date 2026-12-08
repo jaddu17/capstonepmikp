@@ -175,9 +175,8 @@ export function Hero() {
         {slides.map((slideUrl, idx) => (
           <div
             key={slideUrl}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              idx === currentSlideIndex ? "opacity-100 z-0" : "opacity-0 -z-10 pointer-events-none"
-            }`}
+            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${idx === currentSlideIndex ? "opacity-100 z-0" : "opacity-0 -z-10 pointer-events-none"
+              }`}
           >
             <img
               src={slideUrl}
@@ -222,7 +221,7 @@ export function Hero() {
                 <div className="text-xl leading-none">{kontak.telepon}</div>
               </div>
             </a>
-            
+
             {/* WhatsApp */}
             <a
               href={kontak.whatsappLink}
@@ -234,7 +233,7 @@ export function Hero() {
                 <PhoneCall className="w-5 h-5 text-[#C21219]" />
               </div>
               <div className="text-left">
-                <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">WhatsApp Admin</div>
+                <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">Layanan Emergency</div>
                 <div className="text-xl leading-none">{kontak.whatsapp}</div>
               </div>
             </a>

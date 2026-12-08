@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Phone, MessageCircle, Activity, Shield, Flame, Wind, Heart, Home, Camera, Info, ChevronDown } from "lucide-react";
+import { Phone, MessageCircle, Activity, Shield, Flame, Wind, Heart, Home, Camera, Info, ChevronDown, Droplet, ClipboardList } from "lucide-react";
 import { api, getStorageUrl } from "@/config/api";
 
 const DEFAULT_INFOGRAFIS = {
@@ -18,6 +18,8 @@ const DEFAULT_INFOGRAFIS = {
     bencana_alam: 0,
     evakuasi_jenazah: 3,
     home_emergency: 7,
+    kegiatan_donor_darah: 12,
+    permintaan_darah: 45,
   },
   dokumentasi: [
     "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=800",
@@ -143,8 +145,8 @@ export function Infografis() {
 
         <div className="bg-white border-2 border-gray-100 rounded-[3rem] p-8 md:p-12 shadow-2xl flex flex-col h-full relative z-10">
           
-          {/* Stats Section */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-12">
+          {/* Stats Section (8 Metrik - Grid 4x2 Simetris di Desktop) */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mb-12">
             {[
               { label: "PERTOLONGAN PERTAMA", value: activeData.stats?.pertolongan_pertama || 0, icon: Heart, color: "text-red-600" },
               { label: "KECELAKAAN", value: activeData.stats?.kecelakaan || 0, icon: Activity, color: "text-orange-600" },
@@ -152,6 +154,8 @@ export function Infografis() {
               { label: "BENCANA ALAM", value: activeData.stats?.bencana_alam || 0, icon: Wind, color: "text-blue-600" },
               { label: "EVAKUASI JENAZAH", value: activeData.stats?.evakuasi_jenazah || 0, icon: Shield, color: "text-slate-700" },
               { label: "HOME EMERGENCY", value: activeData.stats?.home_emergency || 0, icon: Home, color: "text-emerald-600" },
+              { label: "KEGIATAN DONOR DARAH", value: activeData.stats?.kegiatan_donor_darah || 0, icon: Droplet, color: "text-rose-600" },
+              { label: "PERMINTAAN DARAH", value: activeData.stats?.permintaan_darah || 0, icon: ClipboardList, color: "text-purple-600" },
             ].map((stat, idx) => (
               <div key={idx} className="flex flex-col justify-between text-center group p-4 bg-gray-50 rounded-2xl hover:bg-red-50 hover:border-red-100 transition-all border border-gray-100 shadow-2xs">
                 <div className="h-8 flex items-center justify-center text-[10px] font-black text-gray-500 uppercase tracking-widest leading-tight mb-2">

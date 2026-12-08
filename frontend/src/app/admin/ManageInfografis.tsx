@@ -49,6 +49,8 @@ interface InfografisData {
     bencana_alam: number;
     evakuasi_jenazah: number;
     home_emergency: number;
+    kegiatan_donor_darah: number;
+    permintaan_darah: number;
   };
   dokumentasi: string[];
   pelayanan: string[];
@@ -85,7 +87,9 @@ export function ManageInfografis() {
       kebakaran: 0,
       bencana_alam: 0,
       evakuasi_jenazah: 0,
-      home_emergency: 0
+      home_emergency: 0,
+      kegiatan_donor_darah: 0,
+      permintaan_darah: 0,
     },
     dokumentasi: ["", "", "", "", "", ""],
     pelayanan: ["PERTOLONGAN PERTAMA", "PELAYANAN AMBULANCE"],
@@ -104,8 +108,8 @@ export function ManageInfografis() {
           const formatted = data.map((d: any) => ({
             ...d,
             id: d.id.toString(),
-            kontak: d.kontak ? (typeof d.kontak === 'string' ? JSON.parse(d.kontak) : d.kontak) : defaultData.kontak,
-            stats: d.stats ? (typeof d.stats === 'string' ? JSON.parse(d.stats) : d.stats) : defaultData.stats,
+            kontak: { ...defaultData.kontak, ...(d.kontak ? (typeof d.kontak === 'string' ? JSON.parse(d.kontak) : d.kontak) : {}) },
+            stats: { ...defaultData.stats, ...(d.stats ? (typeof d.stats === 'string' ? JSON.parse(d.stats) : d.stats) : {}) },
             dokumentasi: d.dokumentasi ? (typeof d.dokumentasi === 'string' ? JSON.parse(d.dokumentasi) : d.dokumentasi) : defaultData.dokumentasi,
             pelayanan: d.pelayanan ? (typeof d.pelayanan === 'string' ? JSON.parse(d.pelayanan) : d.pelayanan) : defaultData.pelayanan
           }));
@@ -192,8 +196,8 @@ export function ManageInfografis() {
         const formatted = {
           ...data,
           id: data.id?.toString() || "",
-          kontak: data.kontak ? (typeof data.kontak === 'string' ? JSON.parse(data.kontak) : data.kontak) : defaultData.kontak,
-          stats: data.stats ? (typeof data.stats === 'string' ? JSON.parse(data.stats) : data.stats) : defaultData.stats,
+          kontak: { ...defaultData.kontak, ...(data.kontak ? (typeof data.kontak === 'string' ? JSON.parse(data.kontak) : data.kontak) : {}) },
+          stats: { ...defaultData.stats, ...(data.stats ? (typeof data.stats === 'string' ? JSON.parse(data.stats) : data.stats) : {}) },
           dokumentasi: data.dokumentasi ? (typeof data.dokumentasi === 'string' ? JSON.parse(data.dokumentasi) : data.dokumentasi) : defaultData.dokumentasi,
           pelayanan: data.pelayanan ? (typeof data.pelayanan === 'string' ? JSON.parse(data.pelayanan) : data.pelayanan) : defaultData.pelayanan
         };
