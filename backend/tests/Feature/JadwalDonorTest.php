@@ -212,4 +212,100 @@ class JadwalDonorTest extends TestCase
         $this->assertEquals('alert(1)Alun-Alun Wates', $xssRes->json('location'));
         $this->assertEquals('100 orang', $xssRes->json('quota'));
     }
+
+    public function test_jadwal_mobile_unit_allows_empty_instansi_and_omits_instansi_line_in_whatsapp(): void
+    {
+        config([
+            'services.fonnte.token' => 'token-test',
+            'services.fonnte.target' => '6281234567890',
+        ]);
+        Http::fake([
+            'api.fonnte.com/*' => Http::response(['status' => true], 200),
+        ]);
+
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+        Sanctum::actingAs($admin);
+
+        $response = $this->postJson('/api/jadwal-donors', [
+            'date' => '15 Desember 2026',
+            'day' => 'Selasa',
+            'instansi' => null,
+            'location' => 'Kantor PMI Kulon Progo',
+            'time' => '08:00 - 12:00 WIB',
+            'quota' => '80 orang',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonFragment([
+                'instansi' => null,
+                'location' => 'Kantor PMI Kulon Progo',
+            ]);
+
+        Http::assertSent(function ($request) {
+            $body = $request->data();
+            $message = $body['message'] ?? '';
+            return str_contains($request->url(), 'api.fonnte.com')
+                && str_contains($message, 'JADWAL KEGIATAN MOBILE UNIT TERBARU')
+                && str_contains($message, 'Kantor PMI Kulon Progo')
+                && !str_contains($message, 'Instansi / Mitra:');
+        });
+    }
+
+    public function test_jadwal_mobile_unit_sanitizes_xss_in_instansi_and_includes_it_in_whatsapp(): void
+    {
+        config([
+            'services.fonnte.token' => 'token-test',
+            'services.fonnte.target' => '6281234567890',
+        ]);
+        Http::fake([
+            'api.fonnte.com/*' => Http::response(['status' => true], 200),
+        ]);
+
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+        Sanctum::actingAs($admin);
+
+        // Tolak instansi > 150 karakter
+        $tooLongRes = $this->postJson('/api/jadwal-donors', [
+            'date' => '16 Desember 2026',
+            'day' => 'Rabu',
+            'instansi' => str_repeat('I', 151),
+            'location' => 'Alun-Alun Wates',
+            'time' => '08:00 - 12:00 WIB',
+            'quota' => '100 orang',
+        ]);
+        $tooLongRes->assertStatus(422)
+            ->assertJsonValidationErrors(['instansi']);
+
+        // Sanitasi XSS payload (<script> & <img onerror>) pada kolom instansi
+        $xssRes = $this->postJson('/api/jadwal-donors', [
+            'date' => '17 Desember 2026',
+            'day' => 'Kamis',
+            'instansi' => '<script>alert(1)</script><img src=x onerror=alert(2)>SMK N 1 Samigaluh',
+            'location' => 'Aula SMK N 1 Samigaluh',
+            'time' => '08:00 - 12:30 WIB',
+            'quota' => '75 orang',
+        ]);
+
+        $xssRes->assertStatus(201);
+        $savedInstansi = $xssRes->json('instansi');
+        $this->assertStringNotContainsString('<script>', $savedInstansi);
+        $this->assertStringNotContainsString('<img', $savedInstansi);
+        $this->assertStringContainsString('SMK N 1 Samigaluh', $savedInstansi);
+
+        Http::assertSent(function ($request) use ($savedInstansi) {
+            $body = $request->data();
+            $message = $body['message'] ?? '';
+            return str_contains($request->url(), 'api.fonnte.com')
+                && str_contains($message, "Instansi / Mitra:* {$savedInstansi}")
+                && str_contains($message, 'Aula SMK N 1 Samigaluh');
+        });
+    }
 }
