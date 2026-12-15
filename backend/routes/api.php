@@ -53,7 +53,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('stok-darahs', StokDarahController::class)->except(['index', 'show']);
     Route::apiResource('infografis', InfografisController::class)->except(['index', 'show']);
 
-    // Admin bisa melihat daftar donasi, verifikasi status (update), dan hapus
+    // Admin bisa melihat daftar donasi, export rekap CSV, lihat bukti, verifikasi status/nominal, dan hapus
+    Route::get('donasis/export', [DonasiController::class, 'export']);
     Route::get('donasis/{donasi}/proof', [DonasiController::class, 'showProof']);
     Route::apiResource('donasis', DonasiController::class)->only(['index', 'show', 'update', 'destroy']);
     Route::apiResource('pesans', PesanController::class)->except(['store']);

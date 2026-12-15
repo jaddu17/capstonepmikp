@@ -60,12 +60,19 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid md:grid-cols-4 gap-8 mb-8">
           <div>
-            <div className="flex items-center gap-4 mb-6">
-              <div className="flex items-center justify-center h-14 bg-white rounded-xl py-2 px-3 shadow-sm">
-                <img src={logo} alt="Logo PMI" className="h-full w-auto object-contain" />
-              </div>
-              <div className="pl-4 border-l-2 border-gray-700">
-                <div className="text-sm font-black tracking-widest text-white">KAB. KULON PROGO</div>
+            <div className="mb-6">
+              <div className="inline-flex items-center gap-3.5 bg-white rounded-xl px-5 py-4">
+                <img
+                  src={logo}
+                  alt="Logo Palang Merah Indonesia"
+                  className="h-9 w-auto object-contain shrink-0"
+                />
+                <div className="pl-3.5 border-l-[1.5px] border-[#E20A16]">
+                  <div className="text-[11px] font-extrabold text-[#E20A16] leading-[1.15] tracking-tight uppercase">
+                    <div>KABUPATEN</div>
+                    <div>KULON PROGO</div>
+                  </div>
+                </div>
               </div>
             </div>
             <p className="text-sm text-gray-400 mb-5 leading-relaxed">
@@ -152,9 +159,14 @@ export function Footer() {
 
         <div className="border-t border-gray-800 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-sm text-gray-400">
-              © 2026 PMI Kulon Progo. All rights reserved.
-            </p>
+            <div className="text-center md:text-left space-y-1">
+              <p className="text-sm text-gray-400">
+                © 2026 PMI Kabupaten Kulon Progo • Teknologi Informasi UMY
+              </p>
+              <p className="text-xs text-gray-500">
+                Tim Pengembang: Linda Permata Sari, Hanun Nisa S., Atiqah Shafa M. J.
+              </p>
+            </div>
             {visitorStats && (
               <div
                 className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 rounded-full bg-gray-800/80 border border-gray-700/80 text-xs text-gray-300"

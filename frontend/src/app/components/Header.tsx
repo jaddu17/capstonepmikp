@@ -21,12 +21,19 @@ export function Header() {
     <header className="bg-white shadow-sm sticky top-0 z-50">
       <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between">
-          <Link to="/" className="flex items-center gap-4 group">
-            <div className="flex items-center justify-center h-12 transition-transform group-hover:scale-105">
-              <img src={logo} alt="Logo PMI" className="h-full w-auto object-contain" />
+          <Link to="/" className="flex items-center gap-4 sm:gap-5 shrink-0">
+            <div className="flex items-center justify-center h-10 sm:h-11">
+              <img
+                src={logo}
+                alt="Logo Palang Merah Indonesia"
+                className="h-full w-auto object-contain"
+              />
             </div>
-            <div className="hidden sm:block pl-4 border-l-2 border-gray-200">
-              <div className="text-sm font-black text-primary tracking-widest">KAB. KULON PROGO</div>
+            <div className="hidden sm:flex items-center pl-4 sm:pl-5 border-l-2 border-[#E20A16] h-10">
+              <div className="text-[13px] font-extrabold text-[#E20A16] leading-[1.15] tracking-tight uppercase">
+                <div>KABUPATEN</div>
+                <div>KULON PROGO</div>
+              </div>
             </div>
           </Link>
 

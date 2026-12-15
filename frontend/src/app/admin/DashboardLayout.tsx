@@ -20,6 +20,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { api } from "@/config/api";
+import logoInisialPmi from "../../assets/logo_pmi_inisial.svg";
 import { toast } from "sonner";
 
 interface DashboardLayoutProps {
@@ -229,10 +230,14 @@ export function DashboardLayout({ children, isDirty = false }: DashboardLayoutPr
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Mobile Header */}
-      <div className="lg:hidden bg-white border-b border-border px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-        <div className="flex items-center gap-2">
-          <img src="/favicon_pmi.svg" alt="Logo PMI" className="w-6 h-6 object-contain" />
-          <span className="font-semibold">Admin PMI</span>
+      <div className="lg:hidden bg-white border-b border-border px-4 py-2.5 flex items-center justify-between sticky top-0 z-40">
+        <div className="flex items-center gap-2.5">
+          <img
+            src={logoInisialPmi}
+            alt="Logo Inisial PMI"
+            className="h-9 w-auto object-contain"
+          />
+          <span className="font-semibold text-sm text-gray-900">Admin PMI</span>
         </div>
         <button onClick={() => setSidebarOpen(!sidebarOpen)}>
           {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -245,14 +250,18 @@ export function DashboardLayout({ children, isDirty = false }: DashboardLayoutPr
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="p-6 border-b border-border">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 flex items-center justify-center">
-              <img src="/favicon_pmi.svg" alt="Logo PMI" className="w-10 h-10 object-contain" />
+        <div className="px-6 py-5 border-b border-border">
+          <div className="flex items-center gap-3.5">
+            <div className="flex items-center justify-center shrink-0">
+              <img
+                src={logoInisialPmi}
+                alt="Logo Inisial PMI"
+                className="h-12 w-auto object-contain"
+              />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-semibold text-gray-900 truncate">Admin PMI</div>
-              <div className="text-xs text-muted-foreground truncate font-mono">@{currentUsername}</div>
+              <div className="font-bold text-sm text-gray-900 leading-tight truncate">Admin PMI</div>
+              <div className="text-xs font-medium text-muted-foreground leading-tight mt-0.5 truncate">@{currentUsername}</div>
             </div>
           </div>
         </div>

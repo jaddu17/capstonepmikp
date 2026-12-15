@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { DashboardLayout } from "./DashboardLayout";
-import { Save, AlertCircle } from "lucide-react";
+import { Save, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/config/api";
 
@@ -13,20 +13,49 @@ interface BloodStock {
   status: string;
 }
 
+const serializeStock = (list: BloodStock[]) =>
+  JSON.stringify(
+    list.map((item) => ({
+      id: item.id,
+      wb: item.wb,
+      prc: item.prc,
+      tc: item.tc,
+      status: item.status,
+    }))
+  );
+
 export function ManageStokDarah() {
   const [bloodStock, setBloodStock] = useState<BloodStock[]>([]);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const isDirty = savedSnapshot !== "" && serializeStock(bloodStock) !== savedSnapshot;
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   useEffect(() => {
     api.get('/api/stok-darahs')
       .then(d => d.data || d)
       .then(data => {
         // Filter hanya tipe darah A, B, O, AB
-        const filtered = data.filter((item: any) => ['A', 'B', 'O', 'AB'].includes(item.type));
-        setBloodStock(filtered.map((item: any) => ({
-          ...item,
-          id: item.id.toString(),
-        })));
+        const filtered = data
+          .filter((item: any) => ['A', 'B', 'O', 'AB'].includes(item.type))
+          .map((item: any) => ({
+            ...item,
+            id: item.id.toString(),
+          }));
+        setBloodStock(filtered);
+        setSavedSnapshot(serializeStock(filtered));
         setLoading(false);
       })
       .catch(err => {
@@ -35,8 +64,13 @@ export function ManageStokDarah() {
       });
   }, []);
 
-  const updateStock = (index: number, field: 'wb' | 'prc' | 'tc', value: number) => {
-    const safeValue = Math.max(0, Math.min(10000, Number.isFinite(value) ? Math.floor(value) : 0));
+  const updateStock = (index: number, field: 'wb' | 'prc' | 'tc', rawValue: string) => {
+    // Hapus karakter non-angka dan leading zero (misal "01" -> "1")
+    const digitsOnly = rawValue.replace(/[^0-9]/g, "");
+    const cleanStr = digitsOnly.replace(/^0+(?=\d)/, "");
+    const parsed = cleanStr === "" ? 0 : parseInt(cleanStr, 10);
+    const safeValue = Math.max(0, Math.min(10000, Number.isFinite(parsed) ? parsed : 0));
+
     const newStock = [...bloodStock];
     newStock[index][field] = safeValue;
 
@@ -72,15 +106,21 @@ export function ManageStokDarah() {
       status: item.status,
     }));
 
+    setIsSaving(true);
     api.post('/api/stok-darahs/bulk-update', updates)
       .then(d => d.data || d)
       .then(data => {
-        setBloodStock(data.map((item: any) => ({ ...item, id: item.id.toString() })));
+        const formatted = data.map((item: any) => ({ ...item, id: item.id.toString() }));
+        setBloodStock(formatted);
+        setSavedSnapshot(serializeStock(formatted));
         toast.success("Stok darah berhasil diperbarui!");
       })
       .catch((err: any) => {
         console.error(err);
         toast.error(err.message || "Gagal menyimpan stok darah.");
+      })
+      .finally(() => {
+        setIsSaving(false);
       });
   };
 
@@ -90,9 +130,17 @@ export function ManageStokDarah() {
   };
 
   return (
-    <DashboardLayout>
+    <DashboardLayout isDirty={isDirty}>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold mb-2">Kelola Stok Darah</h1>
+        <div className="flex flex-wrap items-center gap-2.5 mb-2">
+          <h1 className="text-2xl font-bold">Kelola Stok Darah</h1>
+          {isDirty && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200 shadow-2xs animate-pulse">
+              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+              Belum Disimpan
+            </span>
+          )}
+        </div>
         <p className="text-muted-foreground">
           Update stok darah untuk ditampilkan di website
         </p>
@@ -134,37 +182,43 @@ export function ManageStokDarah() {
                     <div className="flex items-center justify-between gap-4">
                       <label className="text-sm font-medium w-12 text-muted-foreground">WB</label>
                       <input
-                        type="number"
-                        required
-                        min={0}
-                        max={10000}
-                        value={item.wb}
-                        onChange={(e) => updateStock(index, 'wb', parseInt(e.target.value, 10) || 0)}
-                        className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={5}
+                        value={item.wb === 0 ? "" : item.wb}
+                        placeholder="0"
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) => updateStock(index, 'wb', e.target.value)}
+                        className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-4">
                       <label className="text-sm font-medium w-12 text-muted-foreground">PRC</label>
                       <input
-                        type="number"
-                        required
-                        min={0}
-                        max={10000}
-                        value={item.prc}
-                        onChange={(e) => updateStock(index, 'prc', parseInt(e.target.value, 10) || 0)}
-                        className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={5}
+                        value={item.prc === 0 ? "" : item.prc}
+                        placeholder="0"
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) => updateStock(index, 'prc', e.target.value)}
+                        className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-4">
                       <label className="text-sm font-medium w-12 text-muted-foreground">TC</label>
                       <input
-                        type="number"
-                        required
-                        min={0}
-                        max={10000}
-                        value={item.tc}
-                        onChange={(e) => updateStock(index, 'tc', parseInt(e.target.value, 10) || 0)}
-                        className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={5}
+                        value={item.tc === 0 ? "" : item.tc}
+                        placeholder="0"
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) => updateStock(index, 'tc', e.target.value)}
+                        className="w-full px-3 py-2 border border-border rounded-lg text-center font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       />
                     </div>
                   </div>
@@ -187,10 +241,20 @@ export function ManageStokDarah() {
             </div>
             <button
               onClick={handleSave}
-              className="bg-primary text-white px-6 py-2 rounded-lg font-medium hover:bg-[#C21219] transition-colors flex items-center gap-2"
+              disabled={isSaving}
+              className="bg-primary text-white px-6 py-2 rounded-lg font-medium hover:bg-[#C21219] transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
-              <Save className="w-5 h-5" />
-              Simpan Perubahan
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Menyimpan...
+                </>
+              ) : (
+                <>
+                  <Save className="w-5 h-5" />
+                  Simpan Perubahan
+                </>
+              )}
             </button>
           </div>
         </div>

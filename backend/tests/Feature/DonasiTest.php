@@ -27,6 +27,7 @@ class DonasiTest extends TestCase
         $payload = [
             'nama' => 'Budi Santoso',
             'wa' => '081234567890',
+            'nominal' => 50000,
             'keterangan' => 'Donasi untuk kemanusiaan',
             'proof' => $validProof,
             'date' => '24 Oktober 2026',
@@ -37,11 +38,13 @@ class DonasiTest extends TestCase
         $response->assertStatus(201)
             ->assertJsonFragment([
                 'nama' => 'Budi Santoso',
+                'nominal' => 50000,
                 'status' => 'Sudah Bayar',
             ]);
 
         $this->assertDatabaseHas('donasis', [
             'nama' => 'Budi Santoso',
+            'nominal' => 50000,
         ]);
     }
 
@@ -49,6 +52,7 @@ class DonasiTest extends TestCase
     {
         $payload = [
             'nama' => 'Donatur',
+            'nominal' => 25000,
             'date' => '24 Oktober 2026',
             'proof' => 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==',
         ];
@@ -180,6 +184,7 @@ class DonasiTest extends TestCase
         // Publik tidak boleh menyisipkan path file internal server sebagai bukti (SOP Poin 1 & 6)
         $payload = [
             'nama' => 'Hacker',
+            'nominal' => 10000,
             'date' => '24 Oktober 2026',
             'proof' => '/storage/secret_data.png',
         ];
@@ -208,6 +213,7 @@ class DonasiTest extends TestCase
         $response = $this->postJson('/api/donasis', [
             'nama' => 'Hamba Allah (NN)',
             'wa' => '081234567890',
+            'nominal' => 100000,
             'keterangan' => 'Semoga bermanfaat',
             'proof' => $validProof,
             'date' => '24 Oktober 2026',
@@ -216,10 +222,122 @@ class DonasiTest extends TestCase
         $response->assertStatus(201)
             ->assertJsonFragment([
                 'nama' => 'Hamba Allah (NN)',
+                'nominal' => 100000,
             ]);
 
         $this->assertDatabaseHas('donasis', [
             'nama' => 'Hamba Allah (NN)',
+            'nominal' => 100000,
         ]);
+    }
+
+    public function test_donation_rejects_missing_or_too_small_nominal(): void
+    {
+        $resMissing = $this->postJson('/api/donasis', [
+            'nama' => 'Budi',
+            'date' => '15 Desember 2026',
+        ]);
+        $resMissing->assertStatus(422)
+            ->assertJsonValidationErrors(['nominal']);
+
+        $resSmall = $this->postJson('/api/donasis', [
+            'nama' => 'Budi',
+            'nominal' => 500,
+            'date' => '15 Desember 2026',
+        ]);
+        $resSmall->assertStatus(422)
+            ->assertJsonValidationErrors(['nominal']);
+    }
+
+    public function test_admin_gets_donation_recap_summary_and_can_update_nominal(): void
+    {
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+        Sanctum::actingAs($admin);
+
+        Donasi::create([
+            'nama' => 'Donatur Satu',
+            'nominal' => 100000,
+            'date' => '15 Desember 2026',
+            'status' => 'Selesai',
+        ]);
+
+        $pending = Donasi::create([
+            'nama' => 'Donatur Dua',
+            'nominal' => 50000,
+            'date' => '15 Desember 2026',
+            'status' => 'Sudah Bayar',
+        ]);
+
+        $listRes = $this->getJson('/api/donasis');
+        $listRes->assertStatus(200)
+            ->assertJsonPath('summary.total_verified', 100000)
+            ->assertJsonPath('summary.count_verified', 1)
+            ->assertJsonPath('summary.total_pending', 50000)
+            ->assertJsonPath('summary.count_pending', 1)
+            ->assertJsonPath('summary.total_all', 150000)
+            ->assertJsonPath('summary.count_all', 2);
+
+        // Admin koreksi nominal & verifikasi selesai
+        $updateRes = $this->putJson("/api/donasis/{$pending->id}", [
+            'nominal' => 75000,
+            'status' => 'Selesai',
+        ]);
+        $updateRes->assertStatus(200)
+            ->assertJsonFragment([
+                'nominal' => 75000,
+                'status' => 'Selesai',
+            ]);
+
+        $afterRes = $this->getJson('/api/donasis');
+        $afterRes->assertJsonPath('summary.total_verified', 175000)
+            ->assertJsonPath('summary.total_pending', 0);
+    }
+
+    public function test_only_admin_can_export_donation_excel_recap(): void
+    {
+        // Guest ditolak
+        $this->get('/api/donasis/export')->assertStatus(401);
+
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+        Sanctum::actingAs($admin);
+
+        Donasi::create([
+            'nama' => 'Siti Aminah',
+            'wa' => '081234567890',
+            'nominal' => 250000,
+            'keterangan' => '=SUM(A1:A2)',
+            'date' => '15 Desember 2026',
+            'status' => 'Selesai',
+        ]);
+
+        $response = $this->get('/api/donasis/export');
+        $response->assertStatus(200);
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('Content-Type')
+        );
+
+        // Buka isi ZIP .xlsx dan pastikan XML worksheet valid serta formula injection ternetralisir
+        $tmp = tempnam(sys_get_temp_dir(), 'test_xlsx_');
+        file_put_contents($tmp, $response->getContent());
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($tmp) === true);
+        $sheetXml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        @unlink($tmp);
+
+        $this->assertStringContainsString('Siti Aminah', $sheetXml);
+        $this->assertStringContainsString('081234567890', $sheetXml);
+        $this->assertStringContainsString('<v>250000</v>', $sheetXml);
+        $this->assertStringContainsString('&apos;=SUM(A1:A2)', $sheetXml);
+        $this->assertStringContainsString('TOTAL TERVERIFIKASI (SELESAI)', $sheetXml);
     }
 }

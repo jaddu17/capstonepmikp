@@ -4,22 +4,43 @@ import { Wallet, CreditCard, Landmark, ArrowRight, Heart, User, Phone, MessageSq
 import { toast } from "sonner";
 import { api } from "@/config/api";
 
+const NOMINAL_PRESETS = [10000, 25000, 50000, 100000];
+
+const formatRupiahNumber = (digits: string) => {
+  if (!digits) return "";
+  const num = parseInt(digits, 10);
+  if (isNaN(num)) return "";
+  return num.toLocaleString("id-ID");
+};
+
 export function Donasi() {
   const [step, setStep] = useState(1);
-  const [currentDonationId, setCurrentDonationId] = useState("");
   const [formData, setFormData] = useState({
     nama: "",
     wa: "",
+    nominal: "",
     keterangan: ""
   });
   const [proofFile, setProofFile] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const parsedNominal = parseInt(formData.nominal, 10) || 0;
+
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = formData.nama.trim();
     const cleanWa = formData.wa.trim();
+
+    if (parsedNominal < 1000) {
+      toast.error("Nominal donasi wajib diisi minimal Rp 1.000.");
+      return;
+    }
+
+    if (parsedNominal > 1000000000) {
+      toast.error("Nominal donasi melebihi batas maksimal (Rp 1.000.000.000).");
+      return;
+    }
 
     if (cleanName && !/^[\p{L}\s.,'()-]+$/u.test(cleanName)) {
       toast.error("Nama tidak boleh mengandung angka atau karakter yang tidak valid.");
@@ -61,7 +82,10 @@ export function Donasi() {
 
     try {
       await api.post('/api/donasis', {
-        ...formData,
+        nama: formData.nama,
+        wa: formData.wa,
+        nominal: parsedNominal,
+        keterangan: formData.keterangan,
         proof: proofFile,
         date: new Date().toLocaleString("id-ID"),
         status: "Sudah Bayar",
@@ -102,6 +126,52 @@ export function Donasi() {
               </div>
               
               <form onSubmit={handleSubmitForm} className="space-y-6">
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
+                    <Wallet className="w-4 h-4 text-primary" /> Nominal Donasi (Rp) <span className="text-red-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                    {NOMINAL_PRESETS.map((amount) => {
+                      const isSelected = parsedNominal === amount;
+                      return (
+                        <button
+                          key={amount}
+                          type="button"
+                          onClick={() => setFormData({ ...formData, nominal: String(amount) })}
+                          className={`py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+                            isSelected
+                              ? "bg-primary text-white border-primary shadow-sm"
+                              : "bg-gray-50 text-gray-700 border-border hover:border-primary/40 hover:bg-red-50/50"
+                          }`}
+                        >
+                          Rp {amount.toLocaleString("id-ID")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-500">
+                      Rp
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      maxLength={13}
+                      value={formatRupiahNumber(formData.nominal)}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+                        setFormData({ ...formData, nominal: digits });
+                      }}
+                      className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-border rounded-xl font-bold text-gray-900 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none"
+                      placeholder="Masukkan nominal donasi"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Minimal Rp 1.000. Nominal ini akan digunakan untuk rekap donasi PMI.
+                  </p>
+                </div>
+
                 <div>
                   <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
                     <User className="w-4 h-4 text-primary" /> Nama (Opsional)
@@ -162,9 +232,13 @@ export function Donasi() {
             <div className="bg-white border-2 border-primary rounded-3xl sm:rounded-[2.5rem] shadow-2xl p-5 sm:p-8 md:p-12 text-center relative overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-2 bg-primary"></div>
               
-              <div className="mb-8">
+              <div className="mb-6">
                 <h3 className="text-3xl font-black text-gray-900 mb-2">Scan QRIS</h3>
                 <p className="text-muted-foreground font-medium px-4">Silakan scan kode di bawah ini, lalu unggah bukti transfernya.</p>
+                <div className="mt-4 inline-flex items-center gap-2 px-5 py-2 rounded-2xl bg-red-50 border border-red-100 text-primary">
+                  <span className="text-xs font-bold uppercase tracking-wider text-gray-600">Nominal:</span>
+                  <span className="text-lg font-black">Rp {parsedNominal.toLocaleString("id-ID")}</span>
+                </div>
               </div>
 
               <div className="max-w-sm mx-auto p-6 bg-gray-50 border-2 border-dashed border-gray-200 rounded-[2rem] mb-8 group transition-all hover:border-primary/30">
@@ -217,7 +291,10 @@ export function Donasi() {
                 <CheckCircle2 className="w-12 h-12 text-green-600" />
               </div>
               
-              <h3 className="text-3xl font-black text-gray-900 mb-4">Terima Kasih, {formData.nama || "Dermawan"}!</h3>
+              <h3 className="text-3xl font-black text-gray-900 mb-3">Terima Kasih, {formData.nama || "Dermawan"}!</h3>
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-green-50 border border-green-200 text-green-800 text-sm font-bold mb-5">
+                Nominal Donasi: Rp {parsedNominal.toLocaleString("id-ID")}
+              </div>
               <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
                 Bukti transfer Anda telah kami terima dan akan segera divalidasi oleh petugas kami. 
                 Semoga kebaikan Anda dibalas berlipat ganda.

@@ -387,5 +387,48 @@ class BeritaTest extends TestCase
         $searchRes->assertStatus(200);
         $this->assertEquals(1, $searchRes->json('total'));
         $this->assertEquals('Aksi Donor Darah Wates', $searchRes->json('data.0.title'));
+
+        // Filter kombinasi bulan Mei (5) dan tahun 2026
+        $monthRes = $this->getJson('/api/beritas?month=5&year=2026');
+        $monthRes->assertStatus(200);
+        $this->assertEquals(1, $monthRes->json('total'));
+        $this->assertEquals('Aksi Donor Darah Wates', $monthRes->json('data.0.title'));
+    }
+
+    public function test_admin_can_add_custom_category_and_public_receives_it_in_available_categories(): void
+    {
+        Http::fake();
+
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        // Pastikan XSS di kategori kustom dibersihkan
+        $createRes = $this->postJson('/api/beritas', [
+            'title' => 'Kegiatan Bakti Sosial Pengasih',
+            'date' => '15 Desember 2026',
+            'category' => '<b>Bakti Sosial</b>',
+            'excerpt' => 'Ringkasan bakti sosial.',
+            'content' => 'Isi lengkap bakti sosial.',
+            'published' => true,
+        ]);
+
+        $createRes->assertStatus(201)
+            ->assertJsonFragment(['category' => 'Bakti Sosial']);
+
+        // Pastikan kategori kustom + 7 kategori bawaan muncul di available_categories publik
+        $listRes = $this->getJson('/api/beritas?category=Bakti%20Sosial');
+        $listRes->assertStatus(200);
+        $this->assertEquals(1, $listRes->json('total'));
+
+        $availableCategories = $listRes->json('available_categories');
+        $this->assertContains('Pelayanan Gawat Darurat', $availableCategories);
+        $this->assertContains('Giat Relawan', $availableCategories);
+        $this->assertContains('Diklat', $availableCategories);
+        $this->assertContains('Bakti Sosial', $availableCategories);
     }
 }

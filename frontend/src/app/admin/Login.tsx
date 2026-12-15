@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Lock, User, Eye, EyeOff } from "lucide-react";
 import { api } from "@/config/api";
+import logoPmi from "../../assets/logo_pmi.svg";
 
 export function Login() {
   const navigate = useNavigate();
@@ -36,7 +37,13 @@ export function Login() {
     <div className="min-h-screen bg-gradient-to-br from-primary to-[#C21219] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
         <div className="text-center mb-8">
-
+          <div className="flex justify-center mb-5">
+            <img
+              src={logoPmi}
+              alt="Logo Palang Merah Indonesia"
+              className="h-12 w-auto object-contain"
+            />
+          </div>
           <h1 className="text-2xl font-bold mb-2">Admin PMI Kulon Progo</h1>
           <p className="text-muted-foreground text-sm">Masuk ke dashboard admin</p>
         </div>

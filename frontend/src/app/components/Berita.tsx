@@ -3,6 +3,7 @@ import { Calendar, ArrowRight, X, Clock, Tag, Share2, Check, Loader2, AlertCircl
 import { toast } from "sonner";
 import { api, getStorageUrl } from "@/config/api";
 import { Pagination } from "./ui/pagination";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 interface NewsItem {
   id?: string;
@@ -66,9 +67,11 @@ function isNewsRecent(item: NewsItem, maxDays = 7): boolean {
 }
 
 const NEWS_PER_PAGE = 6;
-const NEWS_CATEGORIES = [
-  "Semua",
+const DEFAULT_NEWS_CATEGORIES = [
   "Donor Darah",
+  "Pelayanan Gawat Darurat",
+  "Giat Relawan",
+  "Diklat",
   "Pelatihan",
   "Tanggap Darurat",
   "Rekrutmen",
@@ -78,8 +81,11 @@ export function Berita() {
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
+  const [availableCategories, setAvailableCategories] = useState<string[]>(DEFAULT_NEWS_CATEGORIES);
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [selectedYear, setSelectedYear] = useState<string>("");
   const [availableYears, setAvailableYears] = useState<string[]>([]);
+  const [yearOpen, setYearOpen] = useState(false);
   const [searchInput, setSearchInput] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [copiedShare, setCopiedShare] = useState(false);
@@ -121,6 +127,9 @@ export function Berita() {
         setNewsList(items);
         if (Array.isArray(res.available_years)) {
           setAvailableYears(res.available_years);
+        }
+        if (Array.isArray(res.available_categories) && res.available_categories.length > 0) {
+          setAvailableCategories(res.available_categories);
         }
 
         // Cek parameter ?artikel hanya sekali saat halaman pertama kali dibuka
@@ -232,11 +241,14 @@ export function Berita() {
   const getCategoryColor = (category: string) => {
     const colors: Record<string, string> = {
       "Donor Darah": "bg-red-100 text-red-800",
+      "Pelayanan Gawat Darurat": "bg-rose-100 text-rose-800",
+      "Giat Relawan": "bg-purple-100 text-purple-800",
+      Diklat: "bg-amber-100 text-amber-800",
       Pelatihan: "bg-blue-100 text-blue-800",
       "Tanggap Darurat": "bg-orange-100 text-orange-800",
       Rekrutmen: "bg-green-100 text-green-800",
     };
-    return colors[category] || "bg-gray-100 text-gray-800";
+    return colors[category] || "bg-slate-100 text-slate-800";
   };
 
   return (
@@ -251,71 +263,170 @@ export function Berita() {
           </p>
         </div>
 
-        {/* Toolbar 1 Baris: Kategori (Kiri) + Pencarian & Filter Tahun (Kanan) sejajar grid berita */}
-        <div className="bg-white rounded-2xl border border-gray-200/90 shadow-xs p-2.5 sm:p-3 mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          {/* Kiri: Tab Kategori */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
-            {NEWS_CATEGORIES.map((category) => {
-              const isActive = selectedCategory === category;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => handleCategoryChange(category)}
-                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-primary text-white shadow-xs"
-                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                  }`}
-                >
-                  {category}
-                </button>
-              );
-            })}
+        {/* Toolbar 1 Baris: Pencarian (Kiri) + Dropdown Kategori & Tahun (Kanan) sejajar grid berita */}
+        <div className="bg-white rounded-2xl border border-gray-200/90 shadow-xs p-2.5 sm:p-3 mb-8 flex flex-col md:flex-row md:items-center gap-2.5">
+          {/* Kiri: Pencarian */}
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              maxLength={100}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value.replace(/[<>]/g, ""))}
+              placeholder="Cari berita atau kegiatan PMI..."
+              aria-label="Cari berita"
+              className="w-full pl-10 pr-8 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput("")}
+                aria-label="Hapus pencarian"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-0.5 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          {/* Kanan: Pencarian & Dropdown Tahun */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 lg:shrink-0">
-            <div className="relative flex-1 sm:w-56">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                maxLength={100}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value.replace(/[<>]/g, ""))}
-                placeholder="Cari berita..."
-                aria-label="Cari berita"
-                className="w-full pl-9 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-              />
-              {searchInput && (
+          {/* Kanan: Custom Dropdown Kategori & Dropdown Tahun (Scrollable, Tinggi Tetap) */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 md:shrink-0">
+            <Popover open={categoryOpen} onOpenChange={setCategoryOpen}>
+              <PopoverTrigger asChild>
                 <button
                   type="button"
-                  onClick={() => setSearchInput("")}
-                  aria-label="Hapus pencarian"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-0.5 cursor-pointer"
+                  aria-label="Filter kategori berita"
+                  className={`sm:w-56 flex items-center justify-between gap-2 pl-3 pr-3 py-2.5 bg-gray-50 hover:bg-white border rounded-xl text-xs sm:text-sm font-semibold text-gray-700 transition-all cursor-pointer ${
+                    categoryOpen
+                      ? "bg-white border-primary ring-2 ring-primary/20"
+                      : "border-gray-200 hover:border-gray-300"
+                  }`}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Tag className="w-4 h-4 text-gray-400 shrink-0" />
+                    <span className="truncate">
+                      {selectedCategory === "Semua" ? "Semua Kategori" : selectedCategory}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${
+                      categoryOpen ? "rotate-180 text-primary" : ""
+                    }`}
+                  />
                 </button>
-              )}
-            </div>
-
-            <div className="relative sm:w-40">
-              <Calendar className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                aria-label="Filter tahun berita"
-                className="w-full appearance-none pl-9 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold text-gray-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                sideOffset={6}
+                className="w-[var(--radix-popover-trigger-width)] min-w-[220px] p-1.5 bg-white border border-gray-200 rounded-xl shadow-xl z-50"
               >
-                <option value="">Semua Tahun</option>
-                {availableYears.map((yr) => (
-                  <option key={yr} value={yr}>
-                    Tahun {yr}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+                <div className="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
+                  {["Semua", ...availableCategories].map((cat) => {
+                    const isActive = selectedCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          handleCategoryChange(cat);
+                          setCategoryOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm text-left transition-colors cursor-pointer ${
+                          isActive
+                            ? "bg-red-50 text-primary font-bold"
+                            : "text-gray-700 hover:bg-gray-100 font-medium"
+                        }`}
+                      >
+                        <span className="truncate">
+                          {cat === "Semua" ? "Semua Kategori" : cat}
+                        </span>
+                        {isActive && <Check className="w-4 h-4 text-primary shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            <Popover open={yearOpen} onOpenChange={setYearOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Filter tahun berita"
+                  className={`sm:w-40 flex items-center justify-between gap-2 pl-3 pr-3 py-2.5 bg-gray-50 hover:bg-white border rounded-xl text-xs sm:text-sm font-semibold text-gray-700 transition-all cursor-pointer ${
+                    yearOpen
+                      ? "bg-white border-primary ring-2 ring-primary/20"
+                      : "border-gray-200 hover:border-gray-300"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Calendar className="w-4 h-4 text-gray-400 shrink-0" />
+                    <span className="truncate">
+                      {selectedYear ? `Tahun ${selectedYear}` : "Semua Tahun"}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${
+                      yearOpen ? "rotate-180 text-primary" : ""
+                    }`}
+                  />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                sideOffset={6}
+                className="w-[var(--radix-popover-trigger-width)] min-w-[160px] p-1.5 bg-white border border-gray-200 rounded-xl shadow-xl z-50"
+              >
+                <div className="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedYear("");
+                      setYearOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm text-left transition-colors cursor-pointer ${
+                      selectedYear === ""
+                        ? "bg-red-50 text-primary font-bold"
+                        : "text-gray-700 hover:bg-gray-100 font-medium"
+                    }`}
+                  >
+                    <span>Semua Tahun</span>
+                    {selectedYear === "" && <Check className="w-4 h-4 text-primary shrink-0" />}
+                  </button>
+                  {availableYears.map((yr) => {
+                    const isActive = selectedYear === yr;
+                    return (
+                      <button
+                        key={yr}
+                        type="button"
+                        onClick={() => {
+                          setSelectedYear(yr);
+                          setYearOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm text-left transition-colors cursor-pointer ${
+                          isActive
+                            ? "bg-red-50 text-primary font-bold"
+                            : "text-gray-700 hover:bg-gray-100 font-medium"
+                        }`}
+                      >
+                        <span>Tahun {yr}</span>
+                        {isActive && <Check className="w-4 h-4 text-primary shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-primary bg-red-50 hover:bg-red-100 border border-red-100 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Reset
+              </button>
+            )}
           </div>
         </div>
 
@@ -424,19 +535,29 @@ export function Berita() {
           <div className="bg-white rounded-2xl sm:rounded-[2.5rem] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col relative animate-in zoom-in-95 duration-300">
             <button 
               onClick={() => setSelectedNews(null)}
-              className="absolute top-3 right-3 sm:top-6 sm:right-6 z-10 w-10 h-10 sm:w-12 sm:h-12 bg-white/90 hover:bg-white text-gray-900 rounded-full flex items-center justify-center shadow-xl transition-all hover:rotate-90 group"
+              className="absolute top-3 right-3 sm:top-6 sm:right-6 z-20 w-10 h-10 sm:w-12 sm:h-12 bg-white/90 hover:bg-white text-gray-900 rounded-full flex items-center justify-center shadow-xl transition-all hover:rotate-90 group cursor-pointer"
             >
               <X className="w-5 h-5 sm:w-6 sm:h-6 group-hover:scale-110" />
             </button>
 
             <div className="overflow-y-auto custom-scrollbar">
-              <div className="aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden">
-                <img 
-                  src={getStorageUrl(selectedNews.image)} 
-                  alt={selectedNews.title} 
-                  className="w-full h-full object-cover"
-                />
-              </div>
+              {selectedNews.image && (
+                <div className="relative w-full bg-gray-950 overflow-hidden flex items-center justify-center max-h-[55vh] sm:max-h-[480px]">
+                  {/* Latar blur halus dari foto yang sama agar foto kotak/portrait tetap estetik */}
+                  <img
+                    src={getStorageUrl(selectedNews.image)}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 pointer-events-none select-none"
+                  />
+                  {/* Foto utama tampil 100% utuh tanpa terpotong */}
+                  <img
+                    src={getStorageUrl(selectedNews.image)}
+                    alt={selectedNews.title}
+                    className="relative z-10 w-full max-h-[55vh] sm:max-h-[480px] object-contain"
+                  />
+                </div>
+              )}
               
               <div className="p-5 sm:p-8 md:p-16">
                 <div className="flex flex-wrap items-center gap-3 sm:gap-6 mb-6 sm:mb-8">

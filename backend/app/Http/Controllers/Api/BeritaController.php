@@ -8,6 +8,16 @@ use Illuminate\Http\Request;
 
 class BeritaController extends Controller
 {
+    private const DEFAULT_CATEGORIES = [
+        'Donor Darah',
+        'Pelayanan Gawat Darurat',
+        'Giat Relawan',
+        'Diklat',
+        'Pelatihan',
+        'Tanggap Darurat',
+        'Rekrutmen',
+    ];
+
     public function index(Request $request)
     {
         $isAdmin = (bool) $request->user('sanctum');
@@ -37,6 +47,26 @@ class BeritaController extends Controller
             });
         }
 
+        // Filter opsional berdasarkan bulan (1-12, cocokkan nama bulan Indonesia pada kolom date atau created_at)
+        $month = trim((string) $request->query('month', ''));
+        if (preg_match('/^(0?[1-9]|1[0-2])$/', $month)) {
+            $monthNum = (int) $month;
+            $monthNames = [
+                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+            ];
+            $monthName = $monthNames[$monthNum] ?? '';
+            $query->where(function ($q) use ($monthName, $monthNum) {
+                $q->where('date', 'like', "%{$monthName}%")
+                    ->orWhere(function ($sub) use ($monthNum) {
+                        $sub->where(function ($d) {
+                            $d->whereNull('date')->orWhere('date', '');
+                        })->whereMonth('created_at', $monthNum);
+                    });
+            });
+        }
+
         // Pencarian opsional berdasarkan judul atau ringkasan (server-side, aman dari wildcard injection)
         $search = trim((string) $request->query('search', ''));
         if ($search !== '') {
@@ -53,14 +83,14 @@ class BeritaController extends Controller
 
         $paginator = $query->paginate($perPage);
 
-        // Kumpulkan daftar tahun unik yang tersedia untuk dropdown filter tahun
-        $yearBaseQuery = Berita::query();
+        // Kumpulkan daftar tahun & kategori unik dalam 1 query ringan untuk filter dropdown
+        $metaBaseQuery = Berita::query();
         if (!$isAdmin) {
-            $yearBaseQuery->where('published', true);
+            $metaBaseQuery->where('published', true);
         }
-        $availableYears = $yearBaseQuery
-            ->select('date', 'created_at')
-            ->get()
+        $metaRows = $metaBaseQuery->select('date', 'category', 'created_at')->get();
+
+        $availableYears = $metaRows
             ->map(function ($item) {
                 if (!empty($item->date) && preg_match('/\b(20\d{2})\b/', $item->date, $m)) {
                     return $m[1];
@@ -73,8 +103,19 @@ class BeritaController extends Controller
             ->values()
             ->all();
 
+        $availableCategories = self::DEFAULT_CATEGORIES;
+        $seenCategories = array_map('strtolower', $availableCategories);
+        foreach ($metaRows as $row) {
+            $cat = trim((string) ($row->category ?? ''));
+            if ($cat !== '' && !in_array(strtolower($cat), $seenCategories, true)) {
+                $availableCategories[] = $cat;
+                $seenCategories[] = strtolower($cat);
+            }
+        }
+
         return response()->json(array_merge($paginator->toArray(), [
             'available_years' => $availableYears,
+            'available_categories' => $availableCategories,
         ]));
     }
 
@@ -83,7 +124,7 @@ class BeritaController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'date' => 'nullable|string',
-            'category' => 'nullable|string',
+            'category' => 'nullable|string|max:50',
             'excerpt' => 'nullable|string',
             'content' => 'nullable|string',
             'image' => ['nullable', 'string', new \App\Rules\Base64ImageRule(allowExistingStorage: false, maxKilobytes: 2048)],
@@ -92,7 +133,12 @@ class BeritaController extends Controller
             'title.required' => 'Judul berita wajib diisi.',
             'title.string' => 'Judul berita harus berupa teks.',
             'title.max' => 'Judul berita maksimal 255 karakter.',
+            'category.max' => 'Nama kategori maksimal 50 karakter.',
         ]);
+
+        if (isset($validated['category'])) {
+            $validated['category'] = trim(strip_tags($validated['category']));
+        }
 
         if (isset($validated['image'])) {
             $validated['image'] = \App\Helpers\ImageStorageHelper::storeIfBase64($validated['image'], 'berita');
@@ -127,7 +173,7 @@ class BeritaController extends Controller
         $validated = $request->validate([
             'title' => 'sometimes|required|string|max:255',
             'date' => 'nullable|string',
-            'category' => 'nullable|string',
+            'category' => 'nullable|string|max:50',
             'excerpt' => 'nullable|string',
             'content' => 'nullable|string',
             'image' => $imageRules,
@@ -136,7 +182,12 @@ class BeritaController extends Controller
             'title.required' => 'Judul berita wajib diisi.',
             'title.string' => 'Judul berita harus berupa teks.',
             'title.max' => 'Judul berita maksimal 255 karakter.',
+            'category.max' => 'Nama kategori maksimal 50 karakter.',
         ]);
+
+        if (isset($validated['category'])) {
+            $validated['category'] = trim(strip_tags($validated['category']));
+        }
 
         if (isset($validated['image']) && str_starts_with($validated['image'], 'data:image')) {
             // Hapus file gambar lama jika diganti (Clean Storage)

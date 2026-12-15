@@ -12,9 +12,14 @@ class Donasi extends Model
     protected $fillable = [
         'nama',
         'wa',
+        'nominal',
         'keterangan',
         'proof',
         'date',
         'status',
+    ];
+
+    protected $casts = [
+        'nominal' => 'integer',
     ];
 }
