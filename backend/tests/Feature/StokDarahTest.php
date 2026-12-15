@@ -86,6 +86,7 @@ class StokDarahTest extends TestCase
     public function test_daily_stok_notification_command_executes_successfully(): void
     {
         config([
+            'app.website_url' => 'https://pmikulonprogo.web.id',
             'services.fonnte.token' => 'token-test',
             'services.fonnte.target' => '6281234567890',
         ]);
@@ -100,7 +101,8 @@ class StokDarahTest extends TestCase
             ->expectsOutputToContain('Notifikasi harian stok darah berhasil dijalankan')
             ->assertExitCode(0);
 
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.fonnte.com'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.fonnte.com')
+            && str_contains($request->data()['message'] ?? '', '🌐 Website: https://pmikulonprogo.web.id'));
     }
 
     public function test_daily_stok_notification_still_runs_when_whatsapp_not_configured(): void

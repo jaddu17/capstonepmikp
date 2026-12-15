@@ -55,6 +55,27 @@ class FonnteService
     }
 
     /**
+     * Ambil URL website publik dari konfigurasi (tanpa hardcode di kode, SOP Poin 3 & 4).
+     */
+    public static function websiteUrl(): string
+    {
+        $raw = (string) (config('app.website_url') ?: config('app.frontend_url') ?: '');
+        $first = trim(explode(',', $raw)[0] ?? '');
+
+        return rtrim($first, '/');
+    }
+
+    /**
+     * Baris link website untuk dicantumkan di akhir pesan WhatsApp.
+     */
+    private static function websiteLine(): string
+    {
+        $url = self::websiteUrl();
+
+        return $url !== '' ? "\n🌐 Website: {$url}" : '';
+    }
+
+    /**
      * Notifikasi saat Berita Baru diterbitkan.
      */
     public static function notifyNewBerita($berita): array
@@ -69,7 +90,8 @@ class FonnteService
                  . "📁 *Kategori:* {$category}\n"
                  . "🗓️ *Tanggal:* {$date}\n\n"
                  . ($excerpt ? "_{$excerpt}_\n\n" : "")
-                 . "Kunjungi website resmi PMI Kabupaten Kulon Progo untuk membaca informasi selengkapnya.";
+                 . "Kunjungi website resmi PMI Kabupaten Kulon Progo untuk membaca informasi selengkapnya."
+                 . self::websiteLine();
 
         return self::send($message);
     }
@@ -95,7 +117,8 @@ class FonnteService
                  . "⏰ *Waktu:* {$time}\n"
                  . "🎯 *Target Pendonor:* {$quota}\n\n"
                  . "Ayo donorkan darahmu! Setetes darah Anda, nyawa bagi sesama.\n"
-                 . "Informasi lebih lanjut kunjungi website PMI Kulon Progo.";
+                 . "Informasi lebih lanjut kunjungi website PMI Kulon Progo."
+                 . self::websiteLine();
 
         return self::send($message);
     }
@@ -107,7 +130,8 @@ class FonnteService
     {
         $message = "🩸 *[UPDATE STOK DARAH TERKINI]*\n\n"
                  . "Stok ketersediaan darah di PMI Kulon Progo baru saja diperbarui oleh petugas.\n"
-                 . "Silakan cek ketersediaan golongan darah A, B, O, dan AB di website resmi PMI Kulon Progo.";
+                 . "Silakan cek ketersediaan golongan darah A, B, O, dan AB di website resmi PMI Kulon Progo."
+                 . self::websiteLine();
 
         return self::send($message);
     }
@@ -144,7 +168,8 @@ class FonnteService
                  . "   • Kegiatan Donor Darah : {$donorDarah} Kegiatan\n"
                  . "   • Permintaan Darah : {$permintaanDarah} Permintaan\n\n"
                  . $quote
-                 . "Informasi dan dokumentasi pelayanan lengkap dapat dilihat di website resmi PMI Kulon Progo.";
+                 . "Informasi dan dokumentasi pelayanan lengkap dapat dilihat di website resmi PMI Kulon Progo."
+                 . self::websiteLine();
 
         return self::send($message);
     }

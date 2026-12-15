@@ -56,6 +56,8 @@ return [
 
     'frontend_url' => env('FRONTEND_URL'),
 
+    'website_url' => env('WEBSITE_URL', env('FRONTEND_URL')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
