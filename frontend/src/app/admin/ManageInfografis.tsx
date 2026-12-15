@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { DashboardLayout } from "./DashboardLayout";
-import { Save, RefreshCw, Plus, Trash2, Loader2, Image as ImageIcon, ChevronDown, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Phone, MessageSquare, Ambulance, Quote, Sparkles, Shuffle, Eye } from "lucide-react";
+import { Save, RefreshCw, Plus, Trash2, Loader2, Image as ImageIcon, ChevronDown, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Phone, MessageSquare, Ambulance, Quote, Sparkles, Shuffle, Eye, TrendingUp, Droplet } from "lucide-react";
 import { toast } from "sonner";
 import { api, getStorageUrl } from "@/config/api";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
@@ -41,6 +41,7 @@ interface InfografisData {
     markas: string;
     ambulance: string;
     whatsapp: string;
+    permintaan_darah: string;
   };
   stats: {
     pertolongan_pertama: number;
@@ -51,6 +52,15 @@ interface InfografisData {
     home_emergency: number;
     kegiatan_donor_darah: number;
     permintaan_darah: number;
+  };
+  beranda_stats: {
+    kantong_darah: string;
+    pendonor_aktif: string;
+    layanan_bulan: string;
+    tahun_melayani: string;
+    tahun_pengabdian: string;
+    relawan_aktif: string;
+    masyarakat_terlayani: string;
   };
   dokumentasi: string[];
   pelayanan: string[];
@@ -79,7 +89,8 @@ export function ManageInfografis() {
     kontak: {
       markas: "0274 773244",
       ambulance: "0274 7724533",
-      whatsapp: "0813 2886 1118"
+      whatsapp: "0813 2886 1118",
+      permintaan_darah: "0821 3340 3011"
     },
     stats: {
       pertolongan_pertama: 0,
@@ -91,9 +102,38 @@ export function ManageInfografis() {
       kegiatan_donor_darah: 0,
       permintaan_darah: 0,
     },
+    beranda_stats: {
+      kantong_darah: "1,200+",
+      pendonor_aktif: "5,000+",
+      layanan_bulan: "150+",
+      tahun_melayani: "25+",
+      tahun_pengabdian: "25+",
+      relawan_aktif: "200+",
+      masyarakat_terlayani: "50K+",
+    },
     dokumentasi: ["", "", "", "", "", ""],
     pelayanan: ["PERTOLONGAN PERTAMA", "PELAYANAN AMBULANCE"],
     quote: "Menjadi relawan bukan tentang seberapa besar bantuan yang diberi, tetapi seberapa tulus hati yang tergerak."
+  };
+
+  const mergeBerandaStats = (raw: any): InfografisData["beranda_stats"] => {
+    let parsed: Record<string, any> = {};
+    if (raw) {
+      if (typeof raw === "string") {
+        try { parsed = JSON.parse(raw) || {}; } catch { parsed = {}; }
+      } else if (typeof raw === "object") {
+        parsed = raw;
+      }
+    }
+    return {
+      kantong_darah: parsed.kantong_darah || defaultData.beranda_stats.kantong_darah,
+      pendonor_aktif: parsed.pendonor_aktif || defaultData.beranda_stats.pendonor_aktif,
+      layanan_bulan: parsed.layanan_bulan || defaultData.beranda_stats.layanan_bulan,
+      tahun_melayani: parsed.tahun_melayani || defaultData.beranda_stats.tahun_melayani,
+      tahun_pengabdian: parsed.tahun_pengabdian || defaultData.beranda_stats.tahun_pengabdian,
+      relawan_aktif: parsed.relawan_aktif || defaultData.beranda_stats.relawan_aktif,
+      masyarakat_terlayani: parsed.masyarakat_terlayani || defaultData.beranda_stats.masyarakat_terlayani,
+    };
   };
 
   useEffect(() => {
@@ -110,6 +150,7 @@ export function ManageInfografis() {
             id: d.id.toString(),
             kontak: { ...defaultData.kontak, ...(d.kontak ? (typeof d.kontak === 'string' ? JSON.parse(d.kontak) : d.kontak) : {}) },
             stats: { ...defaultData.stats, ...(d.stats ? (typeof d.stats === 'string' ? JSON.parse(d.stats) : d.stats) : {}) },
+            beranda_stats: mergeBerandaStats(d.beranda_stats),
             dokumentasi: d.dokumentasi ? (typeof d.dokumentasi === 'string' ? JSON.parse(d.dokumentasi) : d.dokumentasi) : defaultData.dokumentasi,
             pelayanan: d.pelayanan ? (typeof d.pelayanan === 'string' ? JSON.parse(d.pelayanan) : d.pelayanan) : defaultData.pelayanan
           }));
@@ -179,8 +220,23 @@ export function ManageInfografis() {
       return;
     }
 
+    if (activeData.kontak.permintaan_darah && getDigitCount(activeData.kontak.permintaan_darah) < 10) {
+      toast.error("Nomor Layanan Permintaan Darah minimal 10 digit angka.");
+      return;
+    }
+
+    if (Object.values(activeData.beranda_stats).some(v => !v.trim())) {
+      toast.error("Semua kolom Statistik Ringkas Beranda wajib diisi.");
+      return;
+    }
+
+    const trimmedBerandaStats = Object.fromEntries(
+      Object.entries(activeData.beranda_stats).map(([k, v]) => [k, v.trim()])
+    ) as InfografisData["beranda_stats"];
+
     const payloadToSave = {
       ...activeData,
+      beranda_stats: trimmedBerandaStats,
       pelayanan: activeData.pelayanan.map(p => p.trim().toUpperCase()).filter(Boolean),
     };
 
@@ -198,6 +254,7 @@ export function ManageInfografis() {
           id: data.id?.toString() || "",
           kontak: { ...defaultData.kontak, ...(data.kontak ? (typeof data.kontak === 'string' ? JSON.parse(data.kontak) : data.kontak) : {}) },
           stats: { ...defaultData.stats, ...(data.stats ? (typeof data.stats === 'string' ? JSON.parse(data.stats) : data.stats) : {}) },
+          beranda_stats: mergeBerandaStats(data.beranda_stats),
           dokumentasi: data.dokumentasi ? (typeof data.dokumentasi === 'string' ? JSON.parse(data.dokumentasi) : data.dokumentasi) : defaultData.dokumentasi,
           pelayanan: data.pelayanan ? (typeof data.pelayanan === 'string' ? JSON.parse(data.pelayanan) : data.pelayanan) : defaultData.pelayanan
         };
@@ -234,7 +291,15 @@ export function ManageInfografis() {
     const now = new Date();
     const currentMonth = MONTHS[now.getMonth()].full;
     const currentYear = now.getFullYear().toString();
-    const newData = { ...defaultData, id: newId, bulan: currentMonth, tahun: currentYear };
+    const latest = infografisList[0];
+    const newData: InfografisData = {
+      ...defaultData,
+      id: newId,
+      bulan: currentMonth,
+      tahun: currentYear,
+      kontak: latest ? { ...latest.kontak } : { ...defaultData.kontak },
+      beranda_stats: latest ? { ...latest.beranda_stats } : { ...defaultData.beranda_stats },
+    };
     setInfografisList([newData, ...infografisList]);
     setActiveId(newId);
     toast.success("Laporan bulan baru ditambahkan. Silakan atur angka lalu klik Simpan Semua!");
@@ -318,6 +383,17 @@ export function ManageInfografis() {
     updateActiveData({
       kontak: {
         ...activeData.kontak,
+        [key]: sanitized
+      }
+    });
+  };
+
+  const updateBerandaStat = (key: keyof InfografisData["beranda_stats"], value: string) => {
+    // Hanya perbolehkan angka, huruf (misal K/M), titik, koma, tanda tambah (+), dan spasi
+    const sanitized = value.replace(/[^0-9A-Za-z.,+\s]/g, "").slice(0, 20);
+    updateActiveData({
+      beranda_stats: {
+        ...activeData.beranda_stats,
         [key]: sanitized
       }
     });
@@ -628,6 +704,23 @@ export function ManageInfografis() {
                   />
                 </div>
               </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5 flex items-center gap-2">
+                  <Droplet className="w-4 h-4 text-rose-600" />
+                  Layanan Permintaan Darah (WA UTD)
+                </label>
+                <div className="relative">
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={20}
+                    value={activeData.kontak.permintaan_darah}
+                    onChange={(e) => updateKontak("permintaan_darah", e.target.value)}
+                    placeholder="Contoh: 0821 3340 3011"
+                    className="w-full px-4 py-2.5 bg-white border border-border rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                  />
+                </div>
+              </div>
               <p className="text-xs text-muted-foreground pt-1">
                 Hanya menerima angka, spasi, (+) dan (-). Maks. 20 karakter.
               </p>
@@ -660,6 +753,82 @@ export function ManageInfografis() {
                   />
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Statistik Ringkas Beranda (Hero & Tentang PMI) */}
+          <div className="bg-white rounded-xl border border-border p-6 shadow-sm">
+            <div className="flex items-center gap-2.5 border-b pb-3 mb-4">
+              <div className="w-8 h-8 rounded-lg bg-red-50 text-primary flex items-center justify-center">
+                <TrendingUp className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-base text-gray-900">Statistik Ringkas Beranda</h3>
+                <p className="text-xs text-muted-foreground">Angka capaian yang tampil di halaman Beranda publik</p>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-primary mb-3">
+                  Banner Atas (Hero)
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  {[
+                    { key: "kantong_darah" as const, label: "Kantong Darah/Bulan", placeholder: "1,200+" },
+                    { key: "pendonor_aktif" as const, label: "Pendonor Aktif", placeholder: "5,000+" },
+                    { key: "layanan_bulan" as const, label: "Layanan/Bulan", placeholder: "150+" },
+                    { key: "tahun_melayani" as const, label: "Tahun Melayani", placeholder: "25+" },
+                  ].map((field) => (
+                    <div key={field.key}>
+                      <label className="block text-xs font-bold mb-1.5 uppercase text-gray-500">
+                        {field.label}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={20}
+                        value={activeData.beranda_stats[field.key]}
+                        placeholder={field.placeholder}
+                        onChange={(e) => updateBerandaStat(field.key, e.target.value)}
+                        className="w-full px-3.5 py-2 border border-border rounded-lg text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-gray-100">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-primary mb-3">
+                  Bagian Tentang PMI
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {[
+                    { key: "tahun_pengabdian" as const, label: "Tahun Pengabdian", placeholder: "25+" },
+                    { key: "relawan_aktif" as const, label: "Relawan Aktif", placeholder: "200+" },
+                    { key: "masyarakat_terlayani" as const, label: "Masyarakat Terlayani", placeholder: "50K+" },
+                  ].map((field) => (
+                    <div key={field.key}>
+                      <label className="block text-xs font-bold mb-1.5 uppercase text-gray-500">
+                        {field.label}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={20}
+                        value={activeData.beranda_stats[field.key]}
+                        placeholder={field.placeholder}
+                        onChange={(e) => updateBerandaStat(field.key, e.target.value)}
+                        className="w-full px-3.5 py-2 border border-border rounded-lg text-sm font-semibold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Bebas diisi angka pasti (misal 1.200) atau perkiraan dengan tanda + (misal 1,200+, 50K+, 25+), maks. 20 karakter. Data dari laporan terbaru akan ditampilkan di Beranda.
+              </p>
             </div>
           </div>
         </div>

@@ -104,19 +104,19 @@ export function JadwalDonor() {
 
         {/* Tab Toggle: Jadwal Mendatang vs Riwayat Selesai */}
         <div className="flex justify-center mb-8">
-          <div className="inline-flex bg-gray-100 p-1.5 rounded-2xl border border-gray-200 shadow-xs">
+          <div className="flex sm:inline-flex w-full sm:w-auto max-w-md sm:max-w-none bg-gray-100 p-1.5 rounded-2xl border border-gray-200 shadow-xs">
             <button
               type="button"
               onClick={() => setActiveTab('upcoming')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                 activeTab === 'upcoming'
                   ? 'bg-white text-primary shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              <CalendarCheck className="w-4 h-4" />
+              <CalendarCheck className="w-4 h-4 shrink-0 hidden xs:inline sm:inline" />
               <span>Jadwal Mendatang</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+              <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold shrink-0 ${
                 activeTab === 'upcoming' ? 'bg-primary/10 text-primary' : 'bg-gray-200 text-gray-700'
               }`}>
                 {counts.upcoming}
@@ -126,15 +126,15 @@ export function JadwalDonor() {
             <button
               type="button"
               onClick={() => setActiveTab('history')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                 activeTab === 'history'
                   ? 'bg-white text-gray-900 shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              <History className="w-4 h-4" />
+              <History className="w-4 h-4 shrink-0 hidden xs:inline sm:inline" />
               <span>Riwayat Kegiatan</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+              <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-bold shrink-0 ${
                 activeTab === 'history' ? 'bg-gray-200 text-gray-900' : 'bg-gray-200 text-gray-700'
               }`}>
                 {counts.historyRecent}

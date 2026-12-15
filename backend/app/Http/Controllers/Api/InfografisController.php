@@ -10,6 +10,16 @@ class InfografisController extends Controller
 {
     private const MONTH_REGEX = '/^(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)$/i';
     private const PHONE_REGEX = '/^[0-9+\-\s()]*$/';
+    private const BERANDA_STAT_REGEX = '/^[0-9A-Za-z.,+\s]*$/';
+    private const BERANDA_STAT_KEYS = [
+        'kantong_darah',
+        'pendonor_aktif',
+        'layanan_bulan',
+        'tahun_melayani',
+        'tahun_pengabdian',
+        'relawan_aktif',
+        'masyarakat_terlayani',
+    ];
 
     /**
      * Display a listing of the resource.
@@ -28,8 +38,11 @@ class InfografisController extends Controller
             'kontak.markas' => ['nullable', 'string', 'max:25', 'regex:' . self::PHONE_REGEX],
             'kontak.ambulance' => ['nullable', 'string', 'max:25', 'regex:' . self::PHONE_REGEX],
             'kontak.whatsapp' => ['nullable', 'string', 'max:25', 'regex:' . self::PHONE_REGEX],
+            'kontak.permintaan_darah' => ['nullable', 'string', 'max:25', 'regex:' . self::PHONE_REGEX],
             'stats' => 'nullable|array|max:12',
             'stats.*' => 'nullable|integer|min:0|max:1000000',
+            'beranda_stats' => 'nullable|array|max:7',
+            'beranda_stats.*' => ['nullable', 'string', 'max:20', 'regex:' . self::BERANDA_STAT_REGEX],
             'dokumentasi' => 'nullable|array|max:6',
             'dokumentasi.*' => ['nullable', 'string', new \App\Rules\Base64ImageRule(allowExistingStorage: false, maxKilobytes: 768)],
             'pelayanan' => 'nullable|array|max:20',
@@ -66,8 +79,11 @@ class InfografisController extends Controller
             'kontak.markas' => ['nullable', 'string', 'max:25', 'regex:' . self::PHONE_REGEX],
             'kontak.ambulance' => ['nullable', 'string', 'max:25', 'regex:' . self::PHONE_REGEX],
             'kontak.whatsapp' => ['nullable', 'string', 'max:25', 'regex:' . self::PHONE_REGEX],
+            'kontak.permintaan_darah' => ['nullable', 'string', 'max:25', 'regex:' . self::PHONE_REGEX],
             'stats' => 'nullable|array|max:12',
             'stats.*' => 'nullable|integer|min:0|max:1000000',
+            'beranda_stats' => 'nullable|array|max:7',
+            'beranda_stats.*' => ['nullable', 'string', 'max:20', 'regex:' . self::BERANDA_STAT_REGEX],
             'dokumentasi' => 'nullable|array|max:6',
             'dokumentasi.*' => ['nullable', 'string', new \App\Rules\Base64ImageRule(allowExistingStorage: true, maxKilobytes: 768)],
             'pelayanan' => 'nullable|array|max:20',
@@ -122,9 +138,12 @@ class InfografisController extends Controller
             'kontak.markas.regex' => 'Nomor telepon markas hanya boleh berisi angka, spasi, (+), (-), atau tanda kurung.',
             'kontak.ambulance.regex' => 'Nomor unit ambulance hanya boleh berisi angka, spasi, (+), (-), atau tanda kurung.',
             'kontak.whatsapp.regex' => 'Nomor WhatsApp hanya boleh berisi angka, spasi, (+), (-), atau tanda kurung.',
+            'kontak.permintaan_darah.regex' => 'Nomor layanan permintaan darah hanya boleh berisi angka, spasi, (+), (-), atau tanda kurung.',
             'stats.*.integer' => 'Nilai statistik layanan harus berupa angka bulat.',
             'stats.*.min' => 'Nilai statistik layanan tidak boleh negatif.',
             'stats.*.max' => 'Nilai statistik layanan terlalu besar.',
+            'beranda_stats.*.max' => 'Nilai statistik beranda maksimal 20 karakter.',
+            'beranda_stats.*.regex' => 'Nilai statistik beranda hanya boleh berisi angka, huruf, titik, koma, atau tanda (+).',
             'pelayanan.max' => 'Maksimal 20 item layanan.',
             'pelayanan.*.max' => 'Setiap nama layanan maksimal 100 karakter.',
             'quote.max' => 'Kutipan maksimal 250 karakter.',
@@ -146,7 +165,7 @@ class InfografisController extends Controller
             $validated['quote'] = trim(strip_tags($validated['quote']));
         }
         if (isset($validated['kontak']) && is_array($validated['kontak'])) {
-            $allowedKeys = ['markas', 'ambulance', 'whatsapp'];
+            $allowedKeys = ['markas', 'ambulance', 'whatsapp', 'permintaan_darah'];
             $cleanKontak = [];
             foreach ($allowedKeys as $key) {
                 if (array_key_exists($key, $validated['kontak'])) {
@@ -165,6 +184,16 @@ class InfografisController extends Controller
                 }
             }
             $validated['stats'] = $cleanStats;
+        }
+        if (isset($validated['beranda_stats']) && is_array($validated['beranda_stats'])) {
+            $cleanBeranda = [];
+            foreach (self::BERANDA_STAT_KEYS as $key) {
+                if (array_key_exists($key, $validated['beranda_stats'])) {
+                    $val = $validated['beranda_stats'][$key];
+                    $cleanBeranda[$key] = is_string($val) ? trim(strip_tags($val)) : '';
+                }
+            }
+            $validated['beranda_stats'] = $cleanBeranda;
         }
         if (isset($validated['pelayanan']) && is_array($validated['pelayanan'])) {
             $validated['pelayanan'] = array_values(array_map(function ($item) {

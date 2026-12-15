@@ -1,7 +1,72 @@
+import { useState, useEffect } from "react";
 import { Target, Eye } from "lucide-react";
 import maskotPmi from "../../assets/maskot_pmi.png";
+import { api } from "@/config/api";
+
+const DEFAULT_TENTANG_STATS = {
+  tahun_pengabdian: "25+",
+  relawan_aktif: "200+",
+  masyarakat_terlayani: "50K+",
+};
+
+let cachedTentangStats: typeof DEFAULT_TENTANG_STATS | null = null;
 
 export function TentangPMI() {
+  const [tentangStats, setTentangStats] = useState(() => cachedTentangStats || DEFAULT_TENTANG_STATS);
+
+  useEffect(() => {
+    const fetchTentangStats = () => {
+      api.get('/api/infografis')
+        .then(d => d.data || d)
+        .then(data => {
+          const rawList = Array.isArray(data) ? data : (data?.data ? data.data : [data]);
+          const latest = Array.isArray(rawList) ? rawList[0] : null;
+          if (!latest || !latest.beranda_stats) return;
+          let bs = latest.beranda_stats;
+          if (typeof bs === 'string') {
+            try { bs = JSON.parse(bs); } catch { bs = {}; }
+          }
+          if (bs && typeof bs === 'object') {
+            const updated = {
+              tahun_pengabdian: bs.tahun_pengabdian || DEFAULT_TENTANG_STATS.tahun_pengabdian,
+              relawan_aktif: bs.relawan_aktif || DEFAULT_TENTANG_STATS.relawan_aktif,
+              masyarakat_terlayani: bs.masyarakat_terlayani || DEFAULT_TENTANG_STATS.masyarakat_terlayani,
+            };
+            cachedTentangStats = updated;
+            setTentangStats(updated);
+          }
+        })
+        .catch(() => {
+          // Gunakan angka default bila API belum tersedia
+        });
+    };
+
+    fetchTentangStats();
+
+    const handleSync = () => fetchTentangStats();
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'pmi_infografis_last_updated') {
+        fetchTentangStats();
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchTentangStats();
+      }
+    };
+
+    window.addEventListener('focus', handleSync);
+    window.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('pmi-infografis-updated', handleSync);
+
+    return () => {
+      window.removeEventListener('focus', handleSync);
+      window.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('pmi-infografis-updated', handleSync);
+    };
+  }, []);
   const values = [
     {
       icon: Eye,
@@ -23,7 +88,7 @@ export function TentangPMI() {
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold mb-4">Tentang PMI Kulon Progo</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Palang Merah Indonesia Cabang Kulon Progo telah melayani masyarakat sejak tahun 2001
+            Palang Merah Indonesia Kabupaten Kulon Progo telah melayani masyarakat sejak tahun 2001
           </p>
         </div>
 
@@ -73,15 +138,15 @@ export function TentangPMI() {
               </p>
               <div className="grid sm:grid-cols-3 gap-4">
                 <div className="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur-xs">
-                  <div className="text-3xl font-extrabold mb-1">25+</div>
+                  <div className="text-3xl font-extrabold mb-1">{tentangStats.tahun_pengabdian}</div>
                   <div className="text-xs sm:text-sm text-white/85">Tahun Pengabdian</div>
                 </div>
                 <div className="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur-xs">
-                  <div className="text-3xl font-extrabold mb-1">200+</div>
+                  <div className="text-3xl font-extrabold mb-1">{tentangStats.relawan_aktif}</div>
                   <div className="text-xs sm:text-sm text-white/85">Relawan Aktif</div>
                 </div>
                 <div className="bg-white/10 border border-white/15 rounded-2xl p-4 backdrop-blur-xs">
-                  <div className="text-3xl font-extrabold mb-1">50K+</div>
+                  <div className="text-3xl font-extrabold mb-1">{tentangStats.masyarakat_terlayani}</div>
                   <div className="text-xs sm:text-sm text-white/85">Masyarakat Terlayani</div>
                 </div>
               </div>

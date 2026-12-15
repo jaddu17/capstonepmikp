@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Instagram, MapPin, Mail, Eye } from "lucide-react";
+import { Instagram, MapPin, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import logo from "../../assets/logo_pmi.svg";
 import { SITE_CONFIG } from "@/config/site";
@@ -53,12 +53,6 @@ export function Footer() {
       href: SITE_CONFIG.mapsLink,
       hoverClass: "hover:bg-[#EA4335]",
     },
-    {
-      name: "Email PMI",
-      icon: Mail,
-      href: `mailto:${SITE_CONFIG.email}`,
-      hoverClass: "hover:bg-[#C41E3A]",
-    },
   ];
 
   return (
@@ -75,7 +69,7 @@ export function Footer() {
               </div>
             </div>
             <p className="text-sm text-gray-400 mb-5 leading-relaxed">
-              Palang Merah Indonesia Cabang Kulon Progo melayani dengan sepenuh hati
+              Palang Merah Indonesia Kabupaten Kulon Progo melayani dengan sepenuh hati
               untuk kemanusiaan.
             </p>
             {/* 4 Ikon Akses Cepat Fungsional */}
@@ -152,14 +146,6 @@ export function Footer() {
                   {SITE_CONFIG.phone}
                 </a>
               </li>
-              <li>
-                <a
-                  href={`mailto:${SITE_CONFIG.email}`}
-                  className="hover:text-white transition-colors"
-                >
-                  {SITE_CONFIG.email}
-                </a>
-              </li>
             </ul>
           </div>
         </div>
@@ -171,7 +157,7 @@ export function Footer() {
             </p>
             {visitorStats && (
               <div
-                className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-gray-800/80 border border-gray-700/80 text-xs text-gray-300"
+                className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 rounded-full bg-gray-800/80 border border-gray-700/80 text-xs text-gray-300"
                 title={`Total tayangan halaman: ${visitorStats.total_page_views.toLocaleString("id-ID")}`}
               >
                 <span className="relative flex h-2 w-2">

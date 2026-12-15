@@ -114,9 +114,9 @@ export function StokDarah() {
           <div className="text-center py-12 text-muted-foreground">Memuat data stok darah...</div>
         ) : (
           <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-border mb-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-red-50 border-b border-red-100 gap-4">
-              <div className="flex items-center gap-2 text-red-800 font-bold text-xs sm:text-sm">
-                <Calendar className="w-4 h-4 text-red-700" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 bg-red-50 border-b border-red-100 gap-3 sm:gap-4">
+              <div className="flex items-start sm:items-center gap-2 text-red-800 font-bold text-[11px] sm:text-sm leading-snug">
+                <Calendar className="w-4 h-4 text-red-700 shrink-0 mt-0.5 sm:mt-0" />
                 <span>Terakhir Diperbarui: {lastUpdated.toLocaleDateString("id-ID", {
                   day: "2-digit",
                   month: "long",
@@ -125,8 +125,8 @@ export function StokDarah() {
               </div>
 
               {/* Badge Indikator Real-Time */}
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 px-3 py-1 bg-emerald-100/90 text-emerald-800 text-xs font-bold rounded-full border border-emerald-300 shadow-xs">
+              <div className="flex items-center justify-between sm:justify-end gap-3">
+                <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 bg-emerald-100/90 text-emerald-800 text-[11px] sm:text-xs font-bold rounded-full border border-emerald-300 shadow-xs">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
@@ -145,33 +145,36 @@ export function StokDarah() {
               </div>
             </div>
             
-            <div className="overflow-hidden rounded-b-xl border-x border-b border-gray-200">
-              <table className="w-full text-center border-collapse">
+            <div className="overflow-x-auto rounded-b-xl border-x border-b border-gray-200">
+              <table className="w-full table-fixed text-center border-collapse">
                 <thead>
-                  <tr className="bg-[#e31837] text-white">
-                    <th className="py-4 px-4 font-bold border-r border-white border-b-2 align-middle w-1/5">GOLONGAN<br/>DARAH</th>
-                    <th className="py-4 px-4 font-bold border-r border-white border-b-2 align-middle w-1/5">WB</th>
-                    <th className="py-4 px-4 font-bold border-r border-white border-b-2 align-middle w-1/5">PRC</th>
-                    <th className="py-4 px-4 font-bold border-r border-white border-b-2 align-middle w-1/5">TC</th>
-                    <th className="py-4 px-4 font-bold border-b-2 align-middle w-1/5">KETERANGAN</th>
+                  <tr className="bg-[#e31837] text-white text-[10px] sm:text-sm md:text-base">
+                    <th className="py-2.5 sm:py-4 px-1 sm:px-4 font-bold border-r border-white border-b-2 align-middle w-[22%] sm:w-1/5 leading-tight">
+                      <span className="sm:hidden">GOL.<br/>DARAH</span>
+                      <span className="hidden sm:inline">GOLONGAN<br/>DARAH</span>
+                    </th>
+                    <th className="py-2.5 sm:py-4 px-1 sm:px-4 font-bold border-r border-white border-b-2 align-middle w-[15%] sm:w-1/5">WB</th>
+                    <th className="py-2.5 sm:py-4 px-1 sm:px-4 font-bold border-r border-white border-b-2 align-middle w-[15%] sm:w-1/5">PRC</th>
+                    <th className="py-2.5 sm:py-4 px-1 sm:px-4 font-bold border-r border-white border-b-2 align-middle w-[15%] sm:w-1/5">TC</th>
+                    <th className="py-2.5 sm:py-4 px-1 sm:px-4 font-bold border-b-2 align-middle w-[33%] sm:w-1/5">KETERANGAN</th>
                   </tr>
                 </thead>
                 <tbody className="bg-gray-100">
                   {bloodStock.map((item) => (
                     <tr key={item.id} className="bg-white">
-                      <td className={`py-3 px-4 font-black text-2xl border border-gray-300 shadow-inner ${getTypeStyle(item.type)}`}>
+                      <td className={`py-2.5 sm:py-3 px-1 sm:px-4 font-black text-lg sm:text-2xl border border-gray-300 shadow-inner ${getTypeStyle(item.type)}`}>
                         {item.type}
                       </td>
-                      <td className="py-3 px-4 font-bold text-2xl border border-gray-300 bg-white text-gray-800">
+                      <td className="py-2.5 sm:py-3 px-1 sm:px-4 font-bold text-lg sm:text-2xl border border-gray-300 bg-white text-gray-800">
                         {item.wb}
                       </td>
-                      <td className="py-3 px-4 font-bold text-2xl border border-gray-300 bg-white text-gray-800">
+                      <td className="py-2.5 sm:py-3 px-1 sm:px-4 font-bold text-lg sm:text-2xl border border-gray-300 bg-white text-gray-800">
                         {item.prc}
                       </td>
-                      <td className="py-3 px-4 font-bold text-2xl border border-gray-300 bg-white text-gray-800">
+                      <td className="py-2.5 sm:py-3 px-1 sm:px-4 font-bold text-lg sm:text-2xl border border-gray-300 bg-white text-gray-800">
                         {item.tc}
                       </td>
-                      <td className={`py-3 px-4 font-extrabold text-lg border border-gray-300 bg-white tracking-wide ${getStatusColor(item.status)}`}>
+                      <td className={`py-2.5 sm:py-3 px-1.5 sm:px-4 font-extrabold text-[11px] sm:text-lg leading-tight border border-gray-300 bg-white tracking-normal sm:tracking-wide break-words ${getStatusColor(item.status)}`}>
                         {item.status}
                       </td>
                     </tr>

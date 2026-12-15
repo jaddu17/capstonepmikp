@@ -53,7 +53,7 @@ class SendDailyStokNotification extends Command
         }
 
         $waMessage .= "ℹ️ _Bagi masyarakat yang ingin berdonor darah, silakan datang langsung ke Gedung UDD PMI Kulon Progo atau ikuti Mobile Unit kami._\n\n"
-            . "📞 Emergency Call: (0274) 773456";
+            . "📞 Emergency Call: 0274 773244";
 
         $websiteUrl = trim((string) config('app.frontend_url', ''));
         if ($websiteUrl !== '') {

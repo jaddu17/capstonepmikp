@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Calendar, ArrowRight, X, Clock, Tag, Share2, Check, Loader2, AlertCircle } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Calendar, ArrowRight, X, Clock, Tag, Share2, Check, Loader2, AlertCircle, Search, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { api, getStorageUrl } from "@/config/api";
 import { Pagination } from "./ui/pagination";
@@ -13,31 +13,119 @@ interface NewsItem {
   content: string;
   image: string;
   published: boolean;
+  created_at?: string;
 }
+
+const INDONESIAN_MONTHS: Record<string, number> = {
+  januari: 0, jan: 0,
+  februari: 1, feb: 1,
+  maret: 2, mar: 2,
+  april: 3, apr: 3,
+  mei: 4,
+  juni: 5, jun: 5,
+  juli: 6, jul: 6,
+  agustus: 7, agu: 7, agt: 7,
+  september: 8, sep: 8,
+  oktober: 9, okt: 9,
+  november: 10, nov: 10,
+  desember: 11, des: 11,
+};
+
+function isNewsRecent(item: NewsItem, maxDays = 7): boolean {
+  let parsed: Date | null = null;
+
+  if (item.date) {
+    const parts = item.date.trim().split(/\s+/);
+    if (parts.length >= 3) {
+      const day = parseInt(parts[0], 10);
+      const monthIdx = INDONESIAN_MONTHS[parts[1].toLowerCase()];
+      const year = parseInt(parts[2], 10);
+      if (!isNaN(day) && monthIdx !== undefined && !isNaN(year)) {
+        parsed = new Date(year, monthIdx, day);
+      }
+    }
+    if (!parsed) {
+      const fallback = new Date(item.date);
+      if (!isNaN(fallback.getTime())) parsed = fallback;
+    }
+  }
+
+  if (!parsed && item.created_at) {
+    const created = new Date(item.created_at);
+    if (!isNaN(created.getTime())) parsed = created;
+  }
+
+  if (!parsed) return false;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const articleDay = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  const diffDays = Math.floor((today.getTime() - articleDay.getTime()) / (1000 * 60 * 60 * 24));
+
+  return diffDays >= 0 && diffDays <= maxDays;
+}
+
+const NEWS_PER_PAGE = 6;
+const NEWS_CATEGORIES = [
+  "Semua",
+  "Donor Darah",
+  "Pelatihan",
+  "Tanggap Darurat",
+  "Rekrutmen",
+];
 
 export function Berita() {
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
+  const [selectedYear, setSelectedYear] = useState<string>("");
+  const [availableYears, setAvailableYears] = useState<string[]>([]);
+  const [searchInput, setSearchInput] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [copiedShare, setCopiedShare] = useState(false);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const hasCheckedArtikelRef = useRef(false);
 
-  const fetchNews = (page = 1, isInitialLoad = false) => {
+  const fetchNews = (
+    page = 1,
+    category = selectedCategory,
+    year = selectedYear,
+    search = debouncedSearch
+  ) => {
     setLoading(true);
     setFetchError("");
-    api.get(`/api/beritas?page=${page}`)
+    const params = new URLSearchParams({
+      page: String(page),
+      per_page: String(NEWS_PER_PAGE),
+    });
+    if (category && category !== "Semua") {
+      params.set("category", category);
+    }
+    if (year) {
+      params.set("year", year);
+    }
+    if (search.trim()) {
+      params.set("search", search.trim());
+    }
+
+    api.get(`/api/beritas?${params.toString()}`)
       .then(res => {
         const items = res.data || (Array.isArray(res) ? res : []);
         setTotalPages(res.last_page || 1);
         setTotalItems(res.total || items.length);
         setCurrentPage(res.current_page || page);
         setNewsList(items);
+        if (Array.isArray(res.available_years)) {
+          setAvailableYears(res.available_years);
+        }
 
         // Cek parameter ?artikel hanya sekali saat halaman pertama kali dibuka
-        if (isInitialLoad) {
+        if (!hasCheckedArtikelRef.current) {
+          hasCheckedArtikelRef.current = true;
           const artikelParam = new URLSearchParams(window.location.search).get("artikel")?.trim();
           if (artikelParam && /^\d+$/.test(artikelParam)) {
             const matched = items.find((item: NewsItem) => String(item.id) === artikelParam);
@@ -67,9 +155,37 @@ export function Berita() {
       });
   };
 
+  // Debounce input pencarian 350ms agar tidak membanjiri API saat mengetik
   useEffect(() => {
-    fetchNews(1, true);
-  }, []);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    fetchNews(1, selectedCategory, selectedYear, debouncedSearch);
+  }, [selectedCategory, selectedYear, debouncedSearch]);
+
+  const handleCategoryChange = (category: string) => {
+    if (category === selectedCategory) return;
+    setSelectedCategory(category);
+  };
+
+  const handleResetFilters = () => {
+    setSelectedCategory("Semua");
+    setSelectedYear("");
+    setSearchInput("");
+    setDebouncedSearch("");
+  };
+
+  const hasActiveFilters =
+    selectedCategory !== "Semua" || selectedYear !== "" || debouncedSearch !== "";
+
+  const handlePageChange = (page: number) => {
+    fetchNews(page, selectedCategory, selectedYear, debouncedSearch);
+    document.getElementById("berita")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   const handleShareNews = async (news: NewsItem) => {
     const basePath = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
@@ -124,16 +240,83 @@ export function Berita() {
   };
 
   return (
-    <section id="berita" className="py-20 bg-gray-50 overflow-hidden">
+    <section id="berita" className="pt-10 pb-16 sm:pt-12 sm:pb-20 bg-gray-50 overflow-hidden min-h-[70vh]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <div className="inline-block px-4 py-1.5 bg-primary/10 text-primary rounded-full text-sm font-bold mb-4 uppercase tracking-widest">
-            Update Terbaru
-          </div>
-          <h2 className="text-4xl font-extrabold text-gray-900 mb-4 tracking-tight">Berita</h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto text-lg leading-relaxed">
+        <div className="mb-6 sm:mb-8">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2 tracking-tight">
+            Berita &amp; Kegiatan
+          </h2>
+          <p className="text-muted-foreground max-w-2xl text-sm sm:text-base leading-relaxed">
             Ikuti perkembangan terbaru mengenai program kemanusiaan dan aksi relawan PMI Kulon Progo.
           </p>
+        </div>
+
+        {/* Toolbar 1 Baris: Kategori (Kiri) + Pencarian & Filter Tahun (Kanan) sejajar grid berita */}
+        <div className="bg-white rounded-2xl border border-gray-200/90 shadow-xs p-2.5 sm:p-3 mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          {/* Kiri: Tab Kategori */}
+          <div className="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
+            {NEWS_CATEGORIES.map((category) => {
+              const isActive = selectedCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => handleCategoryChange(category)}
+                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    isActive
+                      ? "bg-primary text-white shadow-xs"
+                      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                  }`}
+                >
+                  {category}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Kanan: Pencarian & Dropdown Tahun */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 lg:shrink-0">
+            <div className="relative flex-1 sm:w-56">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                maxLength={100}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value.replace(/[<>]/g, ""))}
+                placeholder="Cari berita..."
+                aria-label="Cari berita"
+                className="w-full pl-9 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => setSearchInput("")}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-0.5 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="relative sm:w-40">
+              <Calendar className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                aria-label="Filter tahun berita"
+                className="w-full appearance-none pl-9 pr-8 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-semibold text-gray-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+              >
+                <option value="">Semua Tahun</option>
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    Tahun {yr}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          </div>
         </div>
 
         {loading ? (
@@ -146,22 +329,35 @@ export function Berita() {
             <AlertCircle className="w-8 h-8" />
             <span className="text-base font-medium">{fetchError}</span>
             <button
-              onClick={() => fetchNews(currentPage)}
+              onClick={() => fetchNews(currentPage, selectedCategory, selectedYear, debouncedSearch)}
               className="mt-2 text-sm bg-red-100 text-red-800 px-4 py-2 rounded-xl hover:bg-red-200 transition-colors font-semibold"
             >
               Coba Lagi
             </button>
           </div>
         ) : newsList.length === 0 ? (
-          <div className="py-24 text-center text-muted-foreground text-base">
-            Belum ada berita yang dipublikasikan saat ini.
+          <div className="py-20 text-center text-muted-foreground text-base space-y-4">
+            <p>
+              {hasActiveFilters
+                ? "Tidak ada berita yang cocok dengan filter atau kata kunci pencarian Anda."
+                : "Belum ada berita yang dipublikasikan saat ini."}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:bg-[#C21219] transition-colors cursor-pointer"
+              >
+                Reset Filter
+              </button>
+            )}
           </div>
         ) : (
           <>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
               {newsList.map((item, index) => (
                 <div
-                  key={index}
+                  key={item.id || index}
                   className="group bg-white rounded-3xl overflow-hidden shadow-sm border border-border hover:shadow-2xl hover:-translate-y-2 transition-all duration-300"
                 >
                   <div className="aspect-[16/10] bg-gray-200 overflow-hidden relative">
@@ -175,8 +371,19 @@ export function Berita() {
                         {item.category}
                       </span>
                     </div>
+                    {isNewsRecent(item) && (
+                      <div className="absolute top-4 right-4">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-white text-[11px] font-black uppercase tracking-wider shadow-lg">
+                          <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                          </span>
+                          BARU
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <div className="p-8">
+                  <div className="p-6 sm:p-8">
                     <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground mb-4 uppercase tracking-wider">
                       <Calendar className="w-3.5 h-3.5" />
                       <span>{item.date}</span>
@@ -199,12 +406,13 @@ export function Berita() {
               ))}
             </div>
 
-            {/* Pagination Controls */}
+            {/* Pagination Controls (6 Berita per Halaman) */}
             <Pagination
               currentPage={currentPage}
               lastPage={totalPages}
               total={totalItems}
-              onPageChange={fetchNews}
+              perPage={NEWS_PER_PAGE}
+              onPageChange={handlePageChange}
             />
           </>
         )}
@@ -212,17 +420,17 @@ export function Berita() {
 
       {/* Full Content Modal */}
       {selectedNews && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 bg-gray-900/80 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col relative animate-in zoom-in-95 duration-300">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 md:p-8 bg-gray-900/80 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white rounded-2xl sm:rounded-[2.5rem] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col relative animate-in zoom-in-95 duration-300">
             <button 
               onClick={() => setSelectedNews(null)}
-              className="absolute top-6 right-6 z-10 w-12 h-12 bg-white/90 hover:bg-white text-gray-900 rounded-full flex items-center justify-center shadow-xl transition-all hover:rotate-90 group"
+              className="absolute top-3 right-3 sm:top-6 sm:right-6 z-10 w-10 h-10 sm:w-12 sm:h-12 bg-white/90 hover:bg-white text-gray-900 rounded-full flex items-center justify-center shadow-xl transition-all hover:rotate-90 group"
             >
-              <X className="w-6 h-6 group-hover:scale-110" />
+              <X className="w-5 h-5 sm:w-6 sm:h-6 group-hover:scale-110" />
             </button>
 
             <div className="overflow-y-auto custom-scrollbar">
-              <div className="aspect-[21/9] w-full overflow-hidden">
+              <div className="aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden">
                 <img 
                   src={getStorageUrl(selectedNews.image)} 
                   alt={selectedNews.title} 
@@ -230,50 +438,50 @@ export function Berita() {
                 />
               </div>
               
-              <div className="p-8 md:p-16">
-                <div className="flex flex-wrap items-center gap-6 mb-8">
-                  <div className="flex items-center gap-2 text-sm font-bold text-primary bg-primary/5 px-4 py-2 rounded-full">
-                    <Tag className="w-4 h-4" />
+              <div className="p-5 sm:p-8 md:p-16">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-6 mb-6 sm:mb-8">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-primary bg-primary/5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full">
+                    <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     {selectedNews.category}
                   </div>
-                  <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-                    <Calendar className="w-4 h-4" />
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-muted-foreground">
+                    <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     {selectedNews.date}
                   </div>
-                  <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-                    <Clock className="w-4 h-4" />
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-muted-foreground">
+                    <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     5 Menit Baca
                   </div>
                 </div>
 
-                <h2 className="text-3xl md:text-5xl font-black text-gray-900 mb-10 leading-[1.1] tracking-tight">
+                <h2 className="text-2xl sm:text-3xl md:text-5xl font-black text-gray-900 mb-6 sm:mb-10 leading-[1.15] tracking-tight">
                   {selectedNews.title}
                 </h2>
 
-                <div className="prose prose-lg max-w-none text-gray-600 leading-relaxed space-y-6">
+                <div className="prose prose-base sm:prose-lg max-w-none text-gray-600 leading-relaxed space-y-4 sm:space-y-6">
                   {selectedNews.content.split('\n').map((paragraph, i) => (
-                    <p key={i} className="text-xl">
+                    <p key={i} className="text-base sm:text-xl">
                       {paragraph}
                     </p>
                   ))}
                 </div>
 
-                <div className="mt-16 pt-10 border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div className="mt-10 sm:mt-16 pt-6 sm:pt-10 border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-6">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-white font-bold">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 bg-primary rounded-full flex items-center justify-center text-white font-bold shrink-0">
                       PMI
                     </div>
                     <div>
-                      <div className="font-bold text-gray-900">Admin PMI Kulon Progo</div>
-                      <div className="text-sm text-muted-foreground">Departemen Humas & Komunikasi</div>
+                      <div className="font-bold text-gray-900 text-sm sm:text-base">Admin PMI Kulon Progo</div>
+                      <div className="text-xs sm:text-sm text-muted-foreground">Departemen Humas & Komunikasi</div>
                     </div>
                   </div>
                   
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap justify-center gap-3 w-full md:w-auto">
                     <button
                       type="button"
                       onClick={() => handleShareNews(selectedNews)}
-                      className="flex items-center gap-2 px-6 py-3 bg-gray-100 hover:bg-gray-200 rounded-2xl font-bold text-sm transition-all cursor-pointer"
+                      className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 sm:px-6 py-3 bg-gray-100 hover:bg-gray-200 rounded-2xl font-bold text-sm transition-all cursor-pointer"
                     >
                       {copiedShare ? (
                         <>
@@ -289,7 +497,7 @@ export function Berita() {
                     </button>
                     <button 
                       onClick={() => setSelectedNews(null)}
-                      className="px-10 py-3 bg-primary text-white font-bold rounded-2xl hover:bg-[#C21219] transition-all shadow-lg hover:shadow-primary/20"
+                      className="flex-1 sm:flex-initial px-6 sm:px-10 py-3 bg-primary text-white font-bold rounded-2xl hover:bg-[#C21219] transition-all shadow-lg hover:shadow-primary/20"
                     >
                       Tutup
                     </button>

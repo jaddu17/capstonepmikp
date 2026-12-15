@@ -14,6 +14,7 @@ class Infografis extends Model
         'tahun',
         'kontak',
         'stats',
+        'beranda_stats',
         'dokumentasi',
         'pelayanan',
         'quote',
@@ -22,6 +23,7 @@ class Infografis extends Model
     protected $casts = [
         'kontak' => 'array',
         'stats' => 'array',
+        'beranda_stats' => 'array',
         'dokumentasi' => 'array',
         'pelayanan' => 'array',
     ];

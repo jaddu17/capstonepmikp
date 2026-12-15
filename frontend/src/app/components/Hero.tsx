@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { Heart, Droplet, Users, TrendingUp, PhoneCall, ChevronLeft, ChevronRight } from "lucide-react";
+import { Heart, Droplet, Users, TrendingUp, PhoneCall, Ambulance, ChevronLeft, ChevronRight } from "lucide-react";
 import { CuacaBadge } from "./CuacaBadge";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 import { SITE_CONFIG } from "@/config/site";
 import { api, getStorageUrl } from "@/config/api";
 
@@ -10,13 +11,30 @@ const DEFAULT_HERO_SLIDES = [
   "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&q=80&w=1600",
 ];
 
+const DEFAULT_HERO_STATS = {
+  kantong_darah: "1,200+",
+  pendonor_aktif: "5,000+",
+  layanan_bulan: "150+",
+  tahun_melayani: "25+",
+};
+
 // In-memory cache agar status slide dan nomor urut bertahan saat berpindah halaman (misal ke Stok Darah lalu kembali)
 let cachedSlides: string[] | null = null;
 let cachedCurrentIndex: number = 0;
-let cachedKontak: { telepon: string; teleponRaw: string; whatsapp: string; whatsappLink: string } | null = null;
+let cachedKontak: {
+  telepon: string;
+  teleponRaw: string;
+  ambulance: string;
+  ambulanceRaw: string;
+  whatsapp: string;
+  whatsappLink: string;
+} | null = null;
+let cachedHeroStats: typeof DEFAULT_HERO_STATS | null = null;
 
 export function resetHeroSlidesCache() {
   cachedSlides = null;
+  cachedHeroStats = null;
+  cachedKontak = null;
 }
 
 export function Hero() {
@@ -24,17 +42,20 @@ export function Hero() {
   const [currentSlideIndex, setCurrentSlideIndex] = useState<number>(() => cachedCurrentIndex || 0);
   const [isSliding, setIsSliding] = useState(false);
   const [kontak, setKontak] = useState(() => cachedKontak || {
-    telepon: "(0274) 773244",
+    telepon: "0274 773244",
     teleponRaw: "0274773244",
+    ambulance: "0274 7724533",
+    ambulanceRaw: "02747724533",
     whatsapp: SITE_CONFIG.whatsapp,
     whatsappLink: SITE_CONFIG.whatsappLink,
   });
+  const [heroStats, setHeroStats] = useState(() => cachedHeroStats || DEFAULT_HERO_STATS);
 
   const stats = [
-    { icon: Droplet, label: "Kantong Darah/Bulan", value: "1,200+" },
-    { icon: Users, label: "Pendonor Aktif", value: "5,000+" },
-    { icon: Heart, label: "Layanan/Bulan", value: "150+" },
-    { icon: TrendingUp, label: "Tahun Melayani", value: "25+" },
+    { icon: Droplet, label: "Kantong Darah/Bulan", value: heroStats.kantong_darah },
+    { icon: Users, label: "Pendonor Aktif", value: heroStats.pendonor_aktif },
+    { icon: Heart, label: "Layanan/Bulan", value: heroStats.layanan_bulan },
+    { icon: TrendingUp, label: "Tahun Melayani", value: heroStats.tahun_melayani },
   ];
 
   // Helper untuk navigasi slide manual
@@ -80,10 +101,15 @@ export function Hero() {
             if (typeof k === 'string') {
               try { k = JSON.parse(k); } catch { k = {}; }
             }
+            let bs = d.beranda_stats;
+            if (typeof bs === 'string') {
+              try { bs = JSON.parse(bs); } catch { bs = {}; }
+            }
             return {
               ...d,
               dokumentasi: Array.isArray(dok) ? dok.filter((img: string) => img && img.trim() !== '') : [],
               kontak: k || {},
+              beranda_stats: bs || {},
             };
           });
 
@@ -99,19 +125,34 @@ export function Hero() {
             }
           }
 
-          // Sinkronisasi kontak darurat dengan laporan terbaru
+          // Sinkronisasi kontak darurat & statistik ringkas beranda dengan laporan terbaru
           const latestReport = list[0];
           if (latestReport && latestReport.kontak) {
-            const tel = latestReport.kontak.markas || latestReport.kontak.ambulance;
+            const tel = latestReport.kontak.markas;
+            const amb = latestReport.kontak.ambulance;
             const wa = latestReport.kontak.whatsapp;
             const newKontak = {
-              telepon: tel || "(0274) 773244",
+              telepon: tel || "0274 773244",
               teleponRaw: tel ? tel.replace(/[^0-9]/g, "") : "0274773244",
+              ambulance: amb || "0274 7724533",
+              ambulanceRaw: amb ? amb.replace(/[^0-9]/g, "") : "02747724533",
               whatsapp: wa || SITE_CONFIG.whatsapp,
               whatsappLink: wa ? `https://wa.me/62${wa.replace(/^0+/, "").replace(/[^0-9]/g, "")}` : SITE_CONFIG.whatsappLink,
             };
             cachedKontak = newKontak;
             setKontak(newKontak);
+          }
+
+          if (latestReport && latestReport.beranda_stats) {
+            const bs = latestReport.beranda_stats;
+            const newHeroStats = {
+              kantong_darah: bs.kantong_darah || DEFAULT_HERO_STATS.kantong_darah,
+              pendonor_aktif: bs.pendonor_aktif || DEFAULT_HERO_STATS.pendonor_aktif,
+              layanan_bulan: bs.layanan_bulan || DEFAULT_HERO_STATS.layanan_bulan,
+              tahun_melayani: bs.tahun_melayani || DEFAULT_HERO_STATS.tahun_melayani,
+            };
+            cachedHeroStats = newHeroStats;
+            setHeroStats(newHeroStats);
           }
         }
       })
@@ -200,41 +241,57 @@ export function Hero() {
             PMI Kulon Progo
           </h1>
           <p className="text-xl sm:text-2xl mb-6 text-white/95 font-semibold drop-shadow-sm">
-            Palang Merah Indonesia Cabang Kulon Progo
+            Palang Merah Indonesia Kabupaten Kulon Progo
           </p>
           <p className="text-base sm:text-lg mb-10 text-white/85 max-w-2xl mx-auto drop-shadow-sm leading-relaxed">
             Berkomitmen untuk kemanusiaan melalui donor darah, tanggap darurat,
             dan layanan sosial untuk masyarakat Kulon Progo
           </p>
 
-          <div className="flex flex-wrap gap-4 justify-center">
+          <div className="flex flex-wrap gap-3 sm:gap-4 justify-center w-full">
             {/* Panggilan Darurat */}
             <a
               href={`tel:${kontak.teleponRaw}`}
-              className="bg-white text-[#C21219] px-6 py-3.5 rounded-2xl font-black shadow-xl hover:scale-105 hover:bg-red-50 transition-all flex items-center gap-3 border-b-4 border-red-200 group animate-in slide-in-from-bottom-4"
+              className="w-full sm:w-auto max-w-[290px] sm:max-w-none bg-white text-[#C21219] px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl font-black shadow-xl hover:scale-105 hover:bg-red-50 transition-all flex items-center gap-3 border-b-4 border-red-200 group animate-in slide-in-from-bottom-4"
             >
-              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center group-hover:bg-red-200 transition-colors">
+              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center group-hover:bg-red-200 transition-colors shrink-0">
                 <PhoneCall className="w-5 h-5 text-[#C21219] animate-pulse" />
               </div>
               <div className="text-left">
                 <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">Panggilan Darurat</div>
-                <div className="text-xl leading-none">{kontak.telepon}</div>
+                <div className="text-lg sm:text-xl leading-none">{kontak.telepon}</div>
               </div>
             </a>
 
-            {/* WhatsApp */}
+            {/* Ambulans */}
+            <a
+              href={`tel:${kontak.ambulanceRaw}`}
+              className="w-full sm:w-auto max-w-[290px] sm:max-w-none bg-white text-[#C21219] px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl font-black shadow-xl hover:scale-105 hover:bg-red-50 transition-all flex items-center gap-3 border-b-4 border-red-200 group animate-in slide-in-from-bottom-4 delay-75"
+            >
+              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center group-hover:bg-red-200 transition-colors shrink-0">
+                <Ambulance className="w-5 h-5 text-[#C21219]" />
+              </div>
+              <div className="text-left">
+                <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">Ambulans</div>
+                <div className="text-lg sm:text-xl leading-none">{kontak.ambulance}</div>
+              </div>
+            </a>
+
+            {/* Layanan Emergency (WA Only) */}
             <a
               href={kontak.whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-white text-[#C21219] px-6 py-3.5 rounded-2xl font-black shadow-xl hover:scale-105 hover:bg-red-50 transition-all flex items-center gap-3 border-b-4 border-red-200 group animate-in slide-in-from-bottom-4 delay-75"
+              className="w-full sm:w-auto max-w-[290px] sm:max-w-none bg-white text-[#C21219] px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl font-black shadow-xl hover:scale-105 hover:bg-red-50 transition-all flex items-center gap-3 border-b-4 border-red-200 group animate-in slide-in-from-bottom-4 delay-150"
             >
-              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center group-hover:bg-red-200 transition-colors">
-                <PhoneCall className="w-5 h-5 text-[#C21219]" />
+              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center group-hover:bg-red-200 transition-colors shrink-0">
+                <WhatsAppIcon className="w-5 h-5 text-[#C21219]" />
               </div>
               <div className="text-left">
-                <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">Layanan Emergency</div>
-                <div className="text-xl leading-none">{kontak.whatsapp}</div>
+                <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">
+                  Layanan Emergency <span className="text-[#C21219]">(WA Only)</span>
+                </div>
+                <div className="text-lg sm:text-xl leading-none">{kontak.whatsapp}</div>
               </div>
             </a>
           </div>
@@ -247,7 +304,7 @@ export function Hero() {
           <button
             type="button"
             onClick={prevSlide}
-            className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/25 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md border border-white/15 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg cursor-pointer"
+            className="hidden sm:flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/25 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md border border-white/15 items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg cursor-pointer"
             title="Foto Sebelumnya"
             aria-label="Foto Sebelumnya"
           >
@@ -257,7 +314,7 @@ export function Hero() {
           <button
             type="button"
             onClick={nextSlide}
-            className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/25 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md border border-white/15 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg cursor-pointer"
+            className="hidden sm:flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/25 hover:bg-black/50 text-white/80 hover:text-white backdrop-blur-md border border-white/15 items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg cursor-pointer"
             title="Foto Berikutnya"
             aria-label="Foto Berikutnya"
           >

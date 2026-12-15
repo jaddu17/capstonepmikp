@@ -326,4 +326,66 @@ class BeritaTest extends TestCase
             ]);
         $this->assertFalse($response->json('published'));
     }
+
+    public function test_public_can_filter_beritas_by_category_and_custom_per_page(): void
+    {
+        for ($i = 1; $i <= 8; $i++) {
+            Berita::create([
+                'title' => "Berita Donor {$i}",
+                'category' => 'Donor Darah',
+                'published' => true,
+            ]);
+        }
+
+        Berita::create([
+            'title' => 'Berita Pelatihan Relawan',
+            'category' => 'Pelatihan',
+            'published' => true,
+        ]);
+
+        // Filter kategori Pelatihan
+        $pelatihanRes = $this->getJson('/api/beritas?category=Pelatihan&per_page=6');
+        $pelatihanRes->assertStatus(200);
+        $this->assertEquals(1, $pelatihanRes->json('total'));
+        $this->assertEquals('Berita Pelatihan Relawan', $pelatihanRes->json('data.0.title'));
+
+        // Filter kategori Donor Darah dengan 6 berita per halaman
+        $donorRes = $this->getJson('/api/beritas?category=Donor%20Darah&per_page=6&page=1');
+        $donorRes->assertStatus(200);
+        $this->assertCount(6, $donorRes->json('data'));
+        $this->assertEquals(8, $donorRes->json('total'));
+        $this->assertEquals(2, $donorRes->json('last_page'));
+    }
+
+    public function test_public_can_search_and_filter_beritas_by_year(): void
+    {
+        Berita::create([
+            'title' => 'Aksi Donor Darah Wates',
+            'date' => '10 Mei 2026',
+            'category' => 'Donor Darah',
+            'excerpt' => 'Ratusan pendonor hadir di Wates.',
+            'published' => true,
+        ]);
+
+        Berita::create([
+            'title' => 'Simulasi Tanggap Bencana Sentolo',
+            'date' => '14 November 2025',
+            'category' => 'Tanggap Darurat',
+            'excerpt' => 'Pelatihan kesiapsiagaan relawan.',
+            'published' => true,
+        ]);
+
+        // Filter tahun 2025
+        $yearRes = $this->getJson('/api/beritas?year=2025&per_page=6');
+        $yearRes->assertStatus(200);
+        $this->assertEquals(1, $yearRes->json('total'));
+        $this->assertEquals('Simulasi Tanggap Bencana Sentolo', $yearRes->json('data.0.title'));
+        $this->assertEquals(['2026', '2025'], $yearRes->json('available_years'));
+
+        // Pencarian kata kunci "Wates"
+        $searchRes = $this->getJson('/api/beritas?search=Wates&per_page=6');
+        $searchRes->assertStatus(200);
+        $this->assertEquals(1, $searchRes->json('total'));
+        $this->assertEquals('Aksi Donor Darah Wates', $searchRes->json('data.0.title'));
+    }
 }

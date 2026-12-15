@@ -1,8 +1,75 @@
-import { CheckCircle, AlertCircle, ClipboardList, Activity, Droplet, Heart, Clock, UserCheck } from "lucide-react";
+import { useState } from "react";
+import {
+  CheckCircle,
+  AlertCircle,
+  ClipboardList,
+  Activity,
+  Droplet,
+  Heart,
+  Clock,
+  UserCheck,
+  ShieldCheck,
+  Smile,
+  Flame,
+  Stethoscope,
+  ClipboardCheck,
+  Sparkles,
+  ChevronRight,
+} from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { WhatsAppButton } from "./WhatsAppButton";
 
 export function InfoDonorDarah() {
+  const [activeManfaat, setActiveManfaat] = useState<number>(0);
+
+  const manfaatDonor = [
+    {
+      icon: Heart,
+      title: "Meminimalisir Risiko Penyakit Jantung & Stroke",
+      desc: "Membantu menjaga sirkulasi darah tetap lancar dan mengurangi kekentalan darah.",
+    },
+    {
+      icon: Activity,
+      title: "Menurunkan Tingkat Kolesterol di Dalam Tubuh",
+      desc: "Membantu menjaga keseimbangan metabolisme dan kadar zat besi dalam tubuh.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Menurunkan Risiko Kanker",
+      desc: "Membantu menekan penumpukan zat besi berlebih yang dapat memicu radikal bebas.",
+    },
+    {
+      icon: Smile,
+      title: "Meningkatkan Kesehatan Secara Psikologis",
+      desc: "Menumbuhkan rasa tenang, bahagia, dan kepuasan batin karena membantu sesama.",
+    },
+    {
+      icon: Droplet,
+      title: "Meningkatkan Produksi Sel Darah Merah",
+      desc: "Merangsang sumsum tulang memproduksi sel darah merah baru yang lebih segar.",
+    },
+    {
+      icon: Flame,
+      title: "Membakar Kalori",
+      desc: "Proses regenerasi darah pasca donor membantu tubuh membakar kalori secara alami.",
+    },
+    {
+      icon: Stethoscope,
+      title: "Mendeteksi Dini Penyakit Serius",
+      desc: "Setiap kantong darah melalui uji skrining laboratorium untuk membantu deteksi dini.",
+    },
+    {
+      icon: ClipboardCheck,
+      title: "Pemeriksaan Kesehatan Secara Berkala",
+      desc: "Pendonor rutin memperoleh pemeriksaan tekanan darah dan kadar hemoglobin gratis.",
+    },
+    {
+      icon: Sparkles,
+      title: "Anti Penuaan Dini",
+      desc: "Regenerasi sel darah dan pikiran yang lebih rileks membantu menjaga kebugaran tubuh.",
+    },
+  ];
+
   const syarat = [
     {
       no: "01",
@@ -120,6 +187,118 @@ export function InfoDonorDarah() {
   return (
     <section id="info-donor" className="py-16 bg-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Manfaat Donor Darah (Split 2 Kolom Minimalis & Interaktif) */}
+        <div className="mb-20">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* Kiri: Judul + Panel Penjelasan Aktif */}
+            <div className="lg:col-span-5">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-primary text-xs font-bold uppercase tracking-wider border border-red-100 mb-3">
+                <Heart className="w-3.5 h-3.5" />
+                Edukasi Donor
+              </span>
+              <h2 className="text-3xl font-bold text-gray-900 mb-3 tracking-tight">
+                Manfaat Donor Darah
+              </h2>
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-6">
+                Selain membantu menyelamatkan nyawa sesama, rutin mendonorkan darah juga memberikan beragam manfaat nyata bagi kesehatan tubuh Anda.
+              </p>
+
+              {/* Panel Penjelasan Poin Aktif (Desktop) */}
+              {(() => {
+                const current = manfaatDonor[activeManfaat] || manfaatDonor[0];
+                const ActiveIcon = current.icon;
+                return (
+                  <div className="hidden lg:block bg-gradient-to-br from-red-50/70 to-white border border-red-100 border-l-4 border-l-primary rounded-2xl p-5 shadow-xs transition-all">
+                    <div className="flex items-start gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                        <ActiveIcon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-primary mb-1">
+                          Manfaat #{String(activeManfaat + 1).padStart(2, "0")}
+                        </div>
+                        <h3 className="font-bold text-gray-900 text-base leading-snug mb-1.5">
+                          {current.title}
+                        </h3>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                          {current.desc}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <p className="hidden lg:block text-xs text-muted-foreground mt-3">
+                Arahkan kursor atau klik salah satu poin di samping untuk membaca penjelasannya.
+              </p>
+            </div>
+
+            {/* Kanan: 9 Pil Checklist Minimalis */}
+            <div className="lg:col-span-7">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {manfaatDonor.map((item, idx) => {
+                  const isActive = activeManfaat === idx;
+                  const ItemIcon = item.icon;
+                  return (
+                    <div
+                      key={idx}
+                      className={idx === 0 ? "sm:col-span-2" : ""}
+                    >
+                      <button
+                        type="button"
+                        onMouseEnter={() => setActiveManfaat(idx)}
+                        onFocus={() => setActiveManfaat(idx)}
+                        onClick={() => setActiveManfaat(idx)}
+                        aria-expanded={isActive}
+                        className={`w-full text-left px-4 py-3 rounded-xl border transition-all duration-200 flex items-center gap-3 cursor-pointer ${
+                          isActive
+                            ? "bg-red-50/70 border-primary/60 shadow-xs"
+                            : "bg-white border-gray-200/90 hover:border-primary/35 hover:bg-gray-50/70"
+                        }`}
+                      >
+                        <div
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                            isActive
+                              ? "bg-primary text-white"
+                              : "bg-red-50 text-primary"
+                          }`}
+                        >
+                          <ItemIcon className="w-4 h-4" />
+                        </div>
+                        <span
+                          className={`text-sm font-semibold leading-snug flex-1 transition-colors ${
+                            isActive ? "text-primary" : "text-gray-800"
+                          }`}
+                        >
+                          {item.title}
+                        </span>
+                        <ChevronRight
+                          className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${
+                            isActive
+                              ? "text-primary translate-x-0.5 rotate-90 lg:rotate-0"
+                              : "text-gray-300"
+                          }`}
+                        />
+                      </button>
+
+                      {/* Penjelasan inline khusus mobile/tablet saat diklik */}
+                      {isActive && (
+                        <div className="lg:hidden mt-1.5 mx-1 px-3.5 py-2.5 rounded-xl bg-red-50/50 border border-red-100 text-xs text-gray-600 leading-relaxed">
+                          {item.desc}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="lg:hidden text-xs text-muted-foreground mt-3 text-center">
+                Ketuk salah satu poin untuk melihat penjelasan singkatnya.
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Syarat-syarat Donor Darah */}
         <div className="mb-16">
           <div className="text-center mb-12">
@@ -132,7 +311,7 @@ export function InfoDonorDarah() {
             </p>
           </div>
 
-          <div className="bg-gradient-to-br from-white to-gray-50 border border-border rounded-2xl p-8 shadow-lg">
+          <div className="bg-gradient-to-br from-white to-gray-50 border border-border rounded-2xl p-5 sm:p-8 shadow-lg">
             <div className="space-y-6">
               {syarat.map((item, idx) => (
                 <div
@@ -192,21 +371,21 @@ export function InfoDonorDarah() {
               {alurPendaftaran.map((step, index) => (
                 <div key={step.no} className="relative">
                   {index !== alurPendaftaran.length - 1 && (
-                    <div className="absolute left-8 top-20 bottom-0 w-1 bg-gradient-to-b from-primary to-pink-300 -translate-x-1/2"></div>
+                    <div className="absolute left-6 sm:left-8 top-16 sm:top-20 bottom-0 w-1 bg-gradient-to-b from-primary to-pink-300 -translate-x-1/2"></div>
                   )}
-                  <div className="bg-white border border-border rounded-xl p-6 hover:shadow-xl transition-all hover:-translate-y-1">
-                    <div className="flex items-start gap-6">
-                      <div className={`${step.color} w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg`}>
-                        <step.icon className="w-8 h-8 text-white" />
+                  <div className="bg-white border border-border rounded-xl p-4 sm:p-6 hover:shadow-xl transition-all hover:-translate-y-1">
+                    <div className="flex items-start gap-4 sm:gap-6">
+                      <div className={`${step.color} w-12 h-12 sm:w-16 sm:h-16 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg`}>
+                        <step.icon className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
                       </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className="text-sm font-bold text-primary">LANGKAH {step.no}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 mb-1.5 sm:mb-2">
+                          <span className="text-xs sm:text-sm font-bold text-primary">LANGKAH {step.no}</span>
                         </div>
-                        <h3 className="text-xl font-bold mb-2 text-foreground">
+                        <h3 className="text-lg sm:text-xl font-bold mb-1.5 sm:mb-2 text-foreground">
                           {step.title}
                         </h3>
-                        <p className="text-muted-foreground leading-relaxed">
+                        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
                           {step.desc}
                         </p>
                       </div>
@@ -305,7 +484,7 @@ export function InfoDonorDarah() {
           ))}
 
           {/* Card Khusus Kontak WA */}
-          <div className="bg-gradient-to-br from-primary to-[#8B1529] rounded-[2rem] p-8 sm:p-10 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between text-white mt-4 gap-6 text-center md:text-left">
+          <div className="bg-gradient-to-br from-primary to-[#8B1529] rounded-3xl sm:rounded-[2rem] p-6 sm:p-10 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between text-white mt-4 gap-6 text-center md:text-left">
             <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
             <div className="relative z-10 max-w-lg">
               <h3 className="text-2xl font-black mb-2">Punya Pertanyaan Lebih Lanjut?</h3>

@@ -18,7 +18,8 @@ class InfografisSeeder extends Seeder
             'kontak' => [
                 'markas' => '0274 773244',
                 'ambulance' => '0274 7724533',
-                'whatsapp' => '0813 2886 1118'
+                'whatsapp' => '0813 2886 1118',
+                'permintaan_darah' => '0821 3340 3011',
             ],
             'stats' => [
                 'pertolongan_pertama' => 9,
@@ -29,6 +30,15 @@ class InfografisSeeder extends Seeder
                 'home_emergency' => 7,
                 'kegiatan_donor_darah' => 12,
                 'permintaan_darah' => 45,
+            ],
+            'beranda_stats' => [
+                'kantong_darah' => '1,200+',
+                'pendonor_aktif' => '5,000+',
+                'layanan_bulan' => '150+',
+                'tahun_melayani' => '25+',
+                'tahun_pengabdian' => '25+',
+                'relawan_aktif' => '200+',
+                'masyarakat_terlayani' => '50K+',
             ],
             'dokumentasi' => [
                 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=800',

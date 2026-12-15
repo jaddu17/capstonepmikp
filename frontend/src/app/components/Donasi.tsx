@@ -78,7 +78,7 @@ export function Donasi() {
   };
 
   return (
-    <section id="donasi" className="py-20 bg-[#F8F9FA] relative overflow-hidden">
+    <section id="donasi" className="py-12 sm:py-16 bg-[#F8F9FA] relative overflow-hidden">
       {/* Decorative Background Elements */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full -mr-48 -mt-48 blur-3xl"></div>
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/5 rounded-full -ml-48 -mb-48 blur-3xl"></div>
@@ -95,7 +95,7 @@ export function Donasi() {
 
         <div className="max-w-2xl mx-auto">
           {step === 1 ? (
-            <div className="bg-white border border-border rounded-[2.5rem] shadow-xl overflow-hidden p-8 md:p-12">
+            <div className="bg-white border border-border rounded-3xl sm:rounded-[2.5rem] shadow-xl overflow-hidden p-5 sm:p-8 md:p-12">
               <div className="text-center mb-8">
                 <h3 className="text-2xl font-bold text-gray-900 mb-2">Form Donasi</h3>
                 <p className="text-sm text-muted-foreground italic">"Setetes darah Anda nyawa bagi sesama, sepaket bantuan Anda asa bagi mereka."</p>
@@ -159,7 +159,7 @@ export function Donasi() {
               </form>
             </div>
           ) : step === 2 ? (
-            <div className="bg-white border-2 border-primary rounded-[2.5rem] shadow-2xl p-8 md:p-12 text-center relative overflow-hidden">
+            <div className="bg-white border-2 border-primary rounded-3xl sm:rounded-[2.5rem] shadow-2xl p-5 sm:p-8 md:p-12 text-center relative overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-2 bg-primary"></div>
               
               <div className="mb-8">
@@ -210,7 +210,7 @@ export function Donasi() {
               </div>
             </div>
           ) : (
-            <div className="bg-white border-2 border-green-500 rounded-[2.5rem] shadow-2xl p-12 text-center relative overflow-hidden animate-in zoom-in duration-300">
+            <div className="bg-white border-2 border-green-500 rounded-3xl sm:rounded-[2.5rem] shadow-2xl p-6 sm:p-12 text-center relative overflow-hidden animate-in zoom-in duration-300">
               <div className="absolute top-0 left-0 w-full h-2 bg-green-500"></div>
               
               <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-8">
@@ -233,7 +233,7 @@ export function Donasi() {
           )}
         </div>
 
-        <div className="mt-20 bg-gradient-to-r from-gray-900 to-gray-800 rounded-[2.5rem] p-10 md:p-16 text-white shadow-2xl relative overflow-hidden group">
+        <div className="mt-16 sm:mt-20 bg-gradient-to-r from-gray-900 to-gray-800 rounded-3xl sm:rounded-[2.5rem] p-6 sm:p-10 md:p-16 text-white shadow-2xl relative overflow-hidden group">
           <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
             <div className="max-w-2xl">
               <h3 className="text-3xl font-bold mb-4">Donasi Barang atau Logistik?</h3>

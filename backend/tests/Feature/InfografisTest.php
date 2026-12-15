@@ -120,4 +120,48 @@ class InfografisTest extends TestCase
         $this->assertEquals('Kemanusiaan untuk semua', $validRes->json('quote'));
         $this->assertEquals(['EVAKUASI'], $validRes->json('pelayanan'));
     }
+
+    public function test_infografis_saves_and_validates_beranda_stats(): void
+    {
+        Http::fake();
+
+        $admin = User::create([
+            'name' => 'adminpmi',
+            'email' => 'admin@pmi.org',
+            'password' => 'secret123',
+        ]);
+        Sanctum::actingAs($admin);
+
+        // Tolak karakter berbahaya (XSS) di beranda_stats
+        $invalidRes = $this->postJson('/api/infografis', [
+            'bulan' => 'DESEMBER',
+            'tahun' => '2026',
+            'beranda_stats' => [
+                'kantong_darah' => '<script>alert(1)</script>',
+            ],
+        ]);
+        $invalidRes->assertStatus(422)
+            ->assertJsonValidationErrors(['beranda_stats.kantong_darah']);
+
+        // Terima format angka ringkas seperti 1,500+ dan 60K+
+        $validRes = $this->postJson('/api/infografis', [
+            'bulan' => 'DESEMBER',
+            'tahun' => '2026',
+            'beranda_stats' => [
+                'kantong_darah' => '1,500+',
+                'pendonor_aktif' => '6,200+',
+                'layanan_bulan' => '180+',
+                'tahun_melayani' => '25+',
+                'tahun_pengabdian' => '25+',
+                'relawan_aktif' => '250+',
+                'masyarakat_terlayani' => '60K+',
+            ],
+        ]);
+
+        $validRes->assertStatus(201)
+            ->assertJsonFragment([
+                'kantong_darah' => '1,500+',
+                'masyarakat_terlayani' => '60K+',
+            ]);
+    }
 }

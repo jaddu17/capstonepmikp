@@ -1,4 +1,4 @@
-import { Phone, Mail, MapPin, Send } from "lucide-react";
+import { Phone, MapPin, Send, Ambulance, Droplet, Clock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/config/api";
@@ -64,27 +64,45 @@ export function Kontak() {
   const contacts = [
     {
       icon: Phone,
-      title: "Telepon",
+      title: "Markas",
       value: SITE_CONFIG.phone,
       link: `tel:${SITE_CONFIG.phoneRaw}`,
+      fullWidth: false,
     },
     {
-      icon: Mail,
-      title: "Email",
-      value: SITE_CONFIG.email,
-      link: `mailto:${SITE_CONFIG.email}`,
+      icon: Ambulance,
+      title: "Ambulans",
+      value: SITE_CONFIG.ambulance,
+      link: `tel:${SITE_CONFIG.ambulanceRaw}`,
+      fullWidth: false,
     },
     {
       icon: WhatsAppIcon,
-      title: "WhatsApp",
+      title: "Layanan Emergency (WA Only)",
       value: SITE_CONFIG.whatsapp,
       link: SITE_CONFIG.whatsappLink,
+      fullWidth: false,
+    },
+    {
+      icon: Droplet,
+      title: "Layanan Permintaan Darah",
+      value: SITE_CONFIG.utdWhatsapp,
+      link: SITE_CONFIG.utdWhatsappLink,
+      fullWidth: false,
+    },
+    {
+      icon: WhatsAppIcon,
+      title: "P2D2S UDD PMI Kabupaten Kulon Progo",
+      value: SITE_CONFIG.p2d2sWhatsapp,
+      link: SITE_CONFIG.p2d2sWhatsappLink,
+      fullWidth: true,
     },
     {
       icon: MapPin,
       title: "Alamat",
       value: SITE_CONFIG.address,
       link: SITE_CONFIG.mapsLink,
+      fullWidth: true,
     },
   ];
 
@@ -101,46 +119,56 @@ export function Kontak() {
         <div className="grid lg:grid-cols-2 gap-8">
           <div>
             <h3 className="font-semibold mb-6">Informasi Kontak</h3>
-            <div className="space-y-4 mb-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6">
               {contacts.map((contact, index) => (
                 <a
                   key={index}
                   href={contact.link}
                   target={contact.link.startsWith("http") ? "_blank" : undefined}
                   rel={contact.link.startsWith("http") ? "noopener noreferrer" : undefined}
-                  className="flex items-start gap-4 p-4 bg-white rounded-xl border border-border hover:shadow-md transition-shadow"
+                  className={`flex items-start gap-3.5 p-4 bg-white rounded-xl border border-border hover:border-primary/40 hover:shadow-md transition-all ${
+                    contact.fullWidth ? "sm:col-span-2" : ""
+                  }`}
                 >
                   <div className="flex-shrink-0">
-                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <contact.icon className="w-6 h-6 text-primary" />
+                    <div className="w-11 h-11 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <contact.icon className="w-5 h-5 text-primary" />
                     </div>
                   </div>
-                  <div>
-                    <div className="font-medium text-sm text-muted-foreground mb-1">
+                  <div className="min-w-0">
+                    <div className="font-medium text-xs text-muted-foreground mb-1 leading-snug">
                       {contact.title}
                     </div>
-                    <div className="text-foreground">{contact.value}</div>
+                    <div className="text-sm sm:text-base font-semibold text-foreground break-words">
+                      {contact.value}
+                    </div>
                   </div>
                 </a>
               ))}
             </div>
 
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
-              <h4 className="font-semibold text-blue-900 mb-3">
-                Jam Operasional
-              </h4>
-              <div className="space-y-2 text-blue-800">
-                <div className="flex justify-between">
-                  <span>Senin - Jumat</span>
-                  <span className="font-medium">08:00 - 16:00 WIB</span>
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <h4 className="font-semibold text-blue-900 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-blue-700" />
+                  <span>Jam Operasional</span>
+                </h4>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
+                  Buka 24 Jam
+                </span>
+              </div>
+              <div className="space-y-3 text-sm text-blue-900">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 pb-2.5 border-b border-blue-200/70">
+                  <span className="text-blue-800">Markas &amp; Layanan Darurat</span>
+                  <span className="font-semibold">Setiap Hari, 24 Jam</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Sabtu</span>
-                  <span className="font-medium">08:00 - 12:00 WIB</span>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 pb-2.5 border-b border-blue-200/70">
+                  <span className="text-blue-800">Pelayanan Donor Darah</span>
+                  <span className="font-semibold">Senin - Minggu, 08:00 - 20:30 WIB</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Minggu & Libur</span>
-                  <span className="font-medium">Tutup</span>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                  <span className="text-blue-800">Permintaan Darah</span>
+                  <span className="font-semibold">Setiap Hari (24 Jam)</span>
                 </div>
               </div>
             </div>
